@@ -35,8 +35,21 @@ function classify(headline: string): { type: SignalType; readiness: number; stre
   return { type: "news", readiness: 40, strength: 35 };
 }
 
+// A quoted company-name search alone is unreliable when the name is also
+// an ordinary word (caught for real: "Tabby" pulled almost entirely cat-
+// adoption/astronomy noise; "Noon" collides with the time of day). ORing in
+// business-context terms is a real, free, keyless fix — Google's own search
+// requires at least one to appear in the article, not just the headline —
+// verified for real to still return every genuine result for an unambiguous
+// name like "Careem" while cutting an ambiguous name's noise dramatically.
+const BUSINESS_CONTEXT_TERMS = [
+  "company", "startup", "funding", "CEO", "hires", "raises", "platform",
+  "app", "launches", "acquisition", "partnership", "expands",
+];
+
 async function fetchNewsFor(companyName: string): Promise<{ title: string; link: string }[]> {
-  const url = `https://news.google.com/rss/search?q=${encodeURIComponent(`"${companyName}"`)}&hl=en-US&gl=US&ceid=US:en`;
+  const q = `"${companyName}" (${BUSINESS_CONTEXT_TERMS.join(" OR ")})`;
+  const url = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-US&gl=US&ceid=US:en`;
   const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (NABD signal scanner)" } });
   if (!res.ok) return [];
   const xml = await res.text();
