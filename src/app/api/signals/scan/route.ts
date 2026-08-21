@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { listCompanies, insertSignal, type SignalType } from "@/lib/db";
+import { listCompanies, insertSignal, getIcp, type SignalType } from "@/lib/db";
 import { scoreOpportunity } from "@/lib/scoring";
+import { computeIcpFit } from "@/lib/icp";
 
 /**
  * Free-first Level 2 signal source: Google News RSS, no API key, no signup,
@@ -10,12 +11,14 @@ import { scoreOpportunity } from "@/lib/scoring";
  * RSS is a stable, simple <item><title>/<link>/<pubDate></item> shape; add
  * fast-xml-parser if a malformed feed ever actually breaks this.
  *
- * Scoring honesty: a news headline alone can't establish ICP fit or true
- * cross-source confidence, so those two factors use documented neutral
- * defaults (60, 55) rather than invented precision — a real ICP-matching
- * pass (Phase 2) and a second corroborating source are what would justify
- * moving them. Readiness and signal strength ARE inferable from the
- * headline's own type and specificity, so those vary per signal.
+ * Scoring honesty: a news headline alone can't establish true cross-source
+ * confidence, so dataConfidence uses a documented neutral default (55) —
+ * a second corroborating source is what would justify moving it. icpFit
+ * (Phase 2) is now real: computeIcpFit() weighs the company's real region/
+ * industry/headcount against the saved ICP, falling back to a neutral 60
+ * only when no ICP has been saved at all. Readiness and signal strength ARE
+ * inferable from the headline's own type and specificity, so those vary
+ * per signal.
  */
 const KEYWORD_RULES: { type: SignalType; pattern: RegExp; readiness: number; strength: number }[] = [
   { type: "funding", pattern: /raise[sd]?|funding|series [a-e]|investment/i, readiness: 85, strength: 80 },
@@ -53,6 +56,7 @@ export async function POST() {
   if (companies.length === 0) {
     return NextResponse.json({ error: "No companies yet — import some first via /api/companies/import" }, { status: 400 });
   }
+  const icp = await getIcp();
 
   let created = 0;
   const errors: string[] = [];
@@ -69,7 +73,7 @@ export async function POST() {
       );
       for (const item of relevant) {
         const { type, readiness, strength } = classify(item.title);
-        const icpFit = 60;
+        const icpFit = computeIcpFit(company, icp);
         const relevance = 60;
         const dataConfidence = 55;
         const result = scoreOpportunity({

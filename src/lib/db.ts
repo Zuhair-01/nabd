@@ -17,8 +17,19 @@ export type CompanyRow = {
   name: string;
   domain: string;
   location: string | null;
+  industry: string | null;
+  headcount: number | null;
   source: string;
   createdAt: string;
+};
+
+export type IcpRow = {
+  id: string;
+  industries: string[];
+  region: string;
+  minHeadcount: number;
+  maxHeadcount: number;
+  updatedAt: string;
 };
 
 export type SignalRow = {
@@ -48,15 +59,45 @@ export type ContactRow = {
 
 const newId = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
-/** Insert a company by domain; a re-import of the same domain is a no-op, not a duplicate. */
-export async function upsertCompany(name: string, domain: string, location?: string): Promise<CompanyRow> {
+/** Insert a company by domain; a re-import of the same domain updates name/industry/headcount, not a duplicate. */
+export async function upsertCompany(
+  name: string,
+  domain: string,
+  location?: string,
+  industry?: string,
+  headcount?: number
+): Promise<CompanyRow> {
   const rows = await sql`
-    INSERT INTO "Company" (id, name, domain, location)
-    VALUES (${newId()}, ${name}, ${domain}, ${location ?? null})
-    ON CONFLICT (domain) DO UPDATE SET name = EXCLUDED.name
-    RETURNING id, name, domain, location, source, "createdAt"
+    INSERT INTO "Company" (id, name, domain, location, industry, headcount)
+    VALUES (${newId()}, ${name}, ${domain}, ${location ?? null}, ${industry ?? null}, ${headcount ?? null})
+    ON CONFLICT (domain) DO UPDATE SET
+      name = EXCLUDED.name,
+      industry = COALESCE(EXCLUDED.industry, "Company".industry),
+      headcount = COALESCE(EXCLUDED.headcount, "Company".headcount)
+    RETURNING *
   `;
   return rows[0] as CompanyRow;
+}
+
+/** Single global ICP definition — no multi-workspace model exists yet. */
+export async function getIcp(): Promise<IcpRow | null> {
+  const rows = await sql`SELECT * FROM "Icp" WHERE id = 'singleton'`;
+  return (rows[0] as IcpRow) ?? null;
+}
+
+export async function upsertIcp(input: Omit<IcpRow, "id" | "updatedAt">): Promise<IcpRow> {
+  const rows = await sql`
+    INSERT INTO "Icp" (id, industries, region, "minHeadcount", "maxHeadcount", "updatedAt")
+    VALUES ('singleton', ${input.industries}, ${input.region}, ${input.minHeadcount}, ${input.maxHeadcount}, now())
+    ON CONFLICT (id) DO UPDATE SET
+      industries = EXCLUDED.industries,
+      region = EXCLUDED.region,
+      "minHeadcount" = EXCLUDED."minHeadcount",
+      "maxHeadcount" = EXCLUDED."maxHeadcount",
+      "updatedAt" = now()
+    RETURNING *
+  `;
+  return rows[0] as IcpRow;
 }
 
 export async function listCompanies(): Promise<CompanyRow[]> {
@@ -85,7 +126,8 @@ export async function listSignalsWithCompany(): Promise<(SignalRow & { company: 
     SELECT
       s.*,
       c.id as "company.id", c.name as "company.name", c.domain as "company.domain",
-      c.location as "company.location", c.source as "company.source", c."createdAt" as "company.createdAt"
+      c.location as "company.location", c.industry as "company.industry", c.headcount as "company.headcount",
+      c.source as "company.source", c."createdAt" as "company.createdAt"
     FROM "Signal" s
     JOIN "Company" c ON c.id = s."companyId"
     ORDER BY s.score DESC, s."detectedAt" DESC
@@ -96,7 +138,8 @@ export async function listSignalsWithCompany(): Promise<(SignalRow & { company: 
     relevance: r.relevance, dataConfidence: r.dataConfidence, score: r.score,
     company: {
       id: r["company.id"], name: r["company.name"], domain: r["company.domain"],
-      location: r["company.location"], source: r["company.source"], createdAt: r["company.createdAt"],
+      location: r["company.location"], industry: r["company.industry"], headcount: r["company.headcount"],
+      source: r["company.source"], createdAt: r["company.createdAt"],
     },
   })) as (SignalRow & { company: CompanyRow })[];
 }

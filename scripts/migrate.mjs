@@ -17,8 +17,23 @@ await sql`
     name TEXT NOT NULL,
     domain TEXT NOT NULL UNIQUE,
     location TEXT,
+    industry TEXT,
+    headcount INTEGER,
     source TEXT NOT NULL DEFAULT 'csv_import',
     "createdAt" TIMESTAMP NOT NULL DEFAULT now()
+  )
+`;
+await sql`ALTER TABLE "Company" ADD COLUMN IF NOT EXISTS industry TEXT`;
+await sql`ALTER TABLE "Company" ADD COLUMN IF NOT EXISTS headcount INTEGER`;
+
+await sql`
+  CREATE TABLE IF NOT EXISTS "Icp" (
+    id TEXT PRIMARY KEY,
+    industries TEXT[] NOT NULL DEFAULT '{}',
+    region TEXT NOT NULL DEFAULT 'Global',
+    "minHeadcount" INTEGER NOT NULL DEFAULT 0,
+    "maxHeadcount" INTEGER NOT NULL DEFAULT 1000000,
+    "updatedAt" TIMESTAMP NOT NULL DEFAULT now()
   )
 `;
 

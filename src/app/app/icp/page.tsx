@@ -4,7 +4,6 @@ import { X, Plus } from "lucide-react";
 import { Card, SectionLabel, Input, Select } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/overlays";
-import { SIGNALS } from "@/lib/demo-data";
 
 const INDUSTRIES = ["B2B SaaS", "Fintech", "E-commerce", "Healthtech"];
 const REGIONS = ["MENA", "GCC", "Levant", "Global"];
@@ -15,26 +14,52 @@ export default function IcpBuilderPage() {
   const [region, setRegion] = React.useState("MENA");
   const [minHeadcount, setMinHeadcount] = React.useState(50);
   const [maxHeadcount, setMaxHeadcount] = React.useState(500);
+  const [matches, setMatches] = React.useState<number | null>(null);
+  const [totalCompanies, setTotalCompanies] = React.useState<number | null>(null);
+  const [saving, setSaving] = React.useState(false);
+
+  React.useEffect(() => {
+    fetch("/api/icp")
+      .then((r) => r.json())
+      .then((data) => {
+        if (!data.icp) return;
+        setIndustries(data.icp.industries ?? []);
+        setRegion(data.icp.region ?? "Global");
+        setMinHeadcount(data.icp.minHeadcount ?? 0);
+        setMaxHeadcount(data.icp.maxHeadcount ?? 1000000);
+      })
+      .catch(() => {});
+  }, []);
 
   const toggleIndustry = (i: string) =>
     setIndustries((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]));
 
-  // Demo match preview: how many of the seeded signals this criteria set would surface.
-  const matches = SIGNALS.filter((s) => {
-    const region_ok =
-      region === "Global" ||
-      (region === "MENA" && /Saudi|UAE|Qatar|Egypt|Jordan/.test(s.prospect.location)) ||
-      (region === "GCC" && /Saudi|UAE|Qatar/.test(s.prospect.location)) ||
-      (region === "Levant" && /Jordan/.test(s.prospect.location));
-    return region_ok;
-  });
+  const save = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/icp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ industries, region, minHeadcount, maxHeadcount }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Failed to save ICP");
+      setMatches(data.matches);
+      setTotalCompanies(data.totalCompanies);
+      toast({ tone: "success", text: "ICP saved — real signals now score against it" });
+    } catch (e) {
+      toast({ tone: "danger", text: e instanceof Error ? e.message : "Failed to save ICP" });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-[1100px] space-y-6">
       <header>
         <h1 className="text-h1">ICP Builder</h1>
         <p className="mt-1 text-small text-text-muted">
-          Define who is worth reaching once — every signal is judged against this automatically.
+          Define who is worth reaching once — every real signal from /app/live is scored against this.
         </p>
       </header>
 
@@ -73,6 +98,9 @@ export default function IcpBuilderPage() {
               <Input type="number" value={maxHeadcount} onChange={(e) => setMaxHeadcount(Number(e.target.value))} className="w-28" />
               <span className="text-small text-text-muted">employees</span>
             </div>
+            <p className="mt-2 text-small text-text-muted">
+              Only companies imported with a headcount column are checked against this — others score neutral, not penalized.
+            </p>
           </div>
 
           <div>
@@ -84,22 +112,17 @@ export default function IcpBuilderPage() {
             </Select>
           </div>
 
-          <Button onClick={() => toast({ tone: "success", text: "ICP saved" })}>Save ICP</Button>
+          <Button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save ICP"}</Button>
         </Card>
 
         <Card className="p-5">
-          <SectionLabel className="mb-2">Live match preview</SectionLabel>
-          <p className="text-display tabular-nums">{matches.length}</p>
-          <p className="text-small text-text-muted">prospects match this ICP right now</p>
-          <ul className="mt-4 space-y-2 border-t border-border pt-4">
-            {matches.slice(0, 4).map((m) => (
-              <li key={m.id} className="flex items-center justify-between text-small">
-                <span className="font-medium">{m.prospect.name}</span>
-                <span className="text-text-muted">{m.prospect.company}</span>
-              </li>
-            ))}
-            {matches.length === 0 && <li className="text-small text-text-muted">No current matches — widen your criteria.</li>}
-          </ul>
+          <SectionLabel className="mb-2">Real match count</SectionLabel>
+          <p className="text-display tabular-nums">{matches ?? "—"}</p>
+          <p className="text-small text-text-muted">
+            {totalCompanies != null
+              ? `of ${totalCompanies} imported companies score 70+ against this ICP`
+              : "save to check against your real imported companies"}
+          </p>
         </Card>
       </div>
     </div>

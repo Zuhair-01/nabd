@@ -18,10 +18,23 @@ model Company {
   name      String
   domain    String    @unique
   location  String?
+  industry  String?
+  headcount Int?
   source    String    @default("csv_import") // csv_import | manual
   createdAt DateTime  @default(now())
   contacts  Contact[]
   signals   Signal[]
+}
+
+// Single global ICP definition (id is always the literal "singleton") —
+// no multi-workspace model exists yet in this app.
+model Icp {
+  id           String   @id @default("singleton")
+  industries   String[] @default([])
+  region       String   @default("Global")
+  minHeadcount Int      @default(0)
+  maxHeadcount Int      @default(1000000)
+  updatedAt    DateTime @updatedAt
 }
 
 model Contact {
