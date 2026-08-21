@@ -1,0 +1,69 @@
+// Real schema, deliberately small: this is Phase 1 of the Free-First
+// Opportunity Engine (see docs/LIVE_ENGINE.md) — Company/Contact/Signal is
+// enough to run a real import -> signal detection -> scoring loop end to
+// end. Expand toward the full spec (entity resolution, provenance,
+// automation rules) only once this vertical slice is proven live.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Company {
+  id        String    @id @default(cuid())
+  name      String
+  domain    String    @unique
+  location  String?
+  source    String    @default("csv_import") // csv_import | manual
+  createdAt DateTime  @default(now())
+  contacts  Contact[]
+  signals   Signal[]
+}
+
+model Contact {
+  id         String   @id @default(cuid())
+  companyId  String
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name       String?
+  title      String?
+  email      String?
+  confidence Int? // Hunter's confidence score, 0-100, when sourced from Hunter
+  source     String   @default("hunter") // hunter | manual
+  createdAt  DateTime @default(now())
+}
+
+enum SignalType {
+  funding
+  hiring
+  leadership
+  intent
+  tech
+  news
+  custom
+}
+
+model Signal {
+  id            String     @id @default(cuid())
+  companyId     String
+  company       Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  type          SignalType
+  headline      String
+  sourceUrl     String
+  detectedAt    DateTime   @default(now())
+  // Factor inputs to lib/scoring.ts — stored so the score is reproducible
+  // and re-computable as decay progresses, never hand-edited after the fact.
+  icpFit        Int
+  signalStrength Int
+  readiness     Int
+  relevance     Int
+  dataConfidence Int
+  score         Int // last computed score; recompute via lib/scoring.ts as it ages
+  createdAt     DateTime   @default(now())
+
+  @@index([companyId])
+  @@unique([companyId, sourceUrl])
+}

@@ -1,0 +1,98 @@
+import { NextResponse } from "next/server";
+import { listCompanies, insertSignal, type SignalType } from "@/lib/db";
+import { scoreOpportunity } from "@/lib/scoring";
+
+/**
+ * Free-first Level 2 signal source: Google News RSS, no API key, no signup,
+ * no rate-limit account to manage. Real news, real URLs — not fabricated.
+ *
+ * ponytail: headline text -> XML via regex, not a real XML parser. Google's
+ * RSS is a stable, simple <item><title>/<link>/<pubDate></item> shape; add
+ * fast-xml-parser if a malformed feed ever actually breaks this.
+ *
+ * Scoring honesty: a news headline alone can't establish ICP fit or true
+ * cross-source confidence, so those two factors use documented neutral
+ * defaults (60, 55) rather than invented precision — a real ICP-matching
+ * pass (Phase 2) and a second corroborating source are what would justify
+ * moving them. Readiness and signal strength ARE inferable from the
+ * headline's own type and specificity, so those vary per signal.
+ */
+const KEYWORD_RULES: { type: SignalType; pattern: RegExp; readiness: number; strength: number }[] = [
+  { type: "funding", pattern: /raise[sd]?|funding|series [a-e]|investment/i, readiness: 85, strength: 80 },
+  { type: "leadership", pattern: /appoint|names? |hires? (a |new )?(ceo|cfo|cto|vp|chief)/i, readiness: 80, strength: 70 },
+  { type: "hiring", pattern: /hiring|job openings?|expands? (its |the )?team|new roles?/i, readiness: 65, strength: 60 },
+  { type: "tech", pattern: /launches?|migrat|integrat|platform/i, readiness: 55, strength: 50 },
+];
+
+function classify(headline: string): { type: SignalType; readiness: number; strength: number } {
+  for (const rule of KEYWORD_RULES) {
+    if (rule.pattern.test(headline)) return rule;
+  }
+  return { type: "news", readiness: 40, strength: 35 };
+}
+
+async function fetchNewsFor(companyName: string): Promise<{ title: string; link: string }[]> {
+  const url = `https://news.google.com/rss/search?q=${encodeURIComponent(`"${companyName}"`)}&hl=en-US&gl=US&ceid=US:en`;
+  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (NABD signal scanner)" } });
+  if (!res.ok) return [];
+  const xml = await res.text();
+  const items: { title: string; link: string }[] = [];
+  const itemRe = /<item>([\s\S]*?)<\/item>/g;
+  let m: RegExpExecArray | null;
+  while ((m = itemRe.exec(xml)) && items.length < 5) {
+    const block = m[1];
+    const title = block.match(/<title>([\s\S]*?)<\/title>/)?.[1]?.trim();
+    const link = block.match(/<link>([\s\S]*?)<\/link>/)?.[1]?.trim();
+    if (title && link) items.push({ title, link });
+  }
+  return items;
+}
+
+export async function POST() {
+  const companies = await listCompanies();
+  if (companies.length === 0) {
+    return NextResponse.json({ error: "No companies yet — import some first via /api/companies/import" }, { status: 400 });
+  }
+
+  let created = 0;
+  const errors: string[] = [];
+
+  for (const company of companies) {
+    try {
+      const items = await fetchNewsFor(company.name);
+      // Google News' quoted-phrase search still surfaces loosely-related noise
+      // (caught for real: a Careem search returned an unrelated crime story) —
+      // a real relevance floor is requiring the company name actually appear
+      // in the headline text.
+      const relevant = items.filter((item) =>
+        item.title.toLowerCase().includes(company.name.toLowerCase())
+      );
+      for (const item of relevant) {
+        const { type, readiness, strength } = classify(item.title);
+        const icpFit = 60;
+        const relevance = 60;
+        const dataConfidence = 55;
+        const result = scoreOpportunity({
+          icpFit, relevance, signalStrength: strength, dataConfidence, readiness, ageDays: 0, type,
+        });
+        const inserted = await insertSignal({
+          companyId: company.id,
+          type,
+          headline: item.title,
+          sourceUrl: item.link,
+          icpFit,
+          signalStrength: strength,
+          readiness,
+          relevance,
+          dataConfidence,
+          score: result.score,
+        });
+        if (inserted) created++;
+      }
+    } catch (e) {
+      errors.push(`${company.name}: ${e instanceof Error ? e.message : "unknown error"}`);
+    }
+  }
+
+  return NextResponse.json({ scannedCompanies: companies.length, newSignals: created, errors });
+}
