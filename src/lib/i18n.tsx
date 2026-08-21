@@ -11,7 +11,7 @@ export type Locale = "en" | "ar";
 const DICT = {
   en: {
     // chrome
-    search: "Search for signals or prospects…",
+    search: "Search signals, prospects…",
     notifications: "Notifications",
     // nav
     pulse: "Pulse Feed",
@@ -103,7 +103,7 @@ const DICT = {
     },
   },
   ar: {
-    search: "ابحث عن إشارات أو عملاء محتملين…",
+    search: "ابحث عن إشارات، عملاء…",
     notifications: "الإشعارات",
     pulse: "موجز النبض",
     prospects: "العملاء المحتملون",

@@ -56,7 +56,12 @@ export function TopBar({
           onChange={(e) => onQuery(e.target.value)}
           placeholder={t.search}
           aria-label={t.search}
-          className="h-10 w-full rounded-button border border-border bg-bg-subtle ps-10 pe-4 text-small text-text placeholder:text-text-muted focus-ring focus:border-secondary focus:bg-surface sm:pe-16"
+          // The browser clips a search-input placeholder with no ellipsis by
+          // default once it doesn't fit — a real screenshot caught it reading
+          // as "Search for signals or pros" with the word just cut off.
+          // text-ellipsis fixes the clip; the shorter placeholder plus a
+          // native ::-webkit-search-cancel-button reset gives it more room.
+          className="h-10 w-full truncate rounded-button border border-border bg-bg-subtle ps-10 pe-4 text-small text-text placeholder:text-text-muted focus-ring focus:border-secondary focus:bg-surface sm:pe-16 [&::-webkit-search-cancel-button]:appearance-none"
           style={{ transitionDuration: "var(--duration-micro)" }}
         />
         <kbd
