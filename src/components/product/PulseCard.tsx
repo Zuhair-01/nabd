@@ -83,10 +83,13 @@ export function PulseCard({
       {/* NEXT */}
       <AIRecommendation title={t.ai}>{ar ? signal.recommendationAr : signal.recommendation}</AIRecommendation>
 
-      <div className="flex items-center gap-3">
+      {/* Stacks full-width below sm: two flex-1 buttons at 375px forced "Approve
+          & Send" onto two lines while its sibling stayed one line — an uneven,
+          half-broken look caught in a real mobile screenshot, not a guess. */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <button
           onClick={() => onOpen?.(signal.id)}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-button bg-surface-hover px-4 py-2.5 text-small font-semibold text-text transition-colors hover:bg-border focus-ring"
+          className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-button bg-surface-hover px-4 py-2.5 text-small font-semibold text-text transition-colors hover:bg-border focus-ring sm:flex-1"
           style={{ transitionDuration: "var(--duration-micro)" }}
         >
           {t.open}
@@ -96,7 +99,7 @@ export function PulseCard({
           onClick={() => onApprove?.(signal.id)}
           disabled={approved}
           className={cn(
-            "inline-flex flex-1 items-center justify-center gap-1.5 rounded-button px-4 py-2.5 text-small font-semibold text-white transition-colors focus-ring",
+            "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-button px-4 py-2.5 text-small font-semibold text-white transition-colors focus-ring sm:flex-1",
             approved ? "cursor-default bg-success" : "bg-secondary shadow-sm hover:bg-secondary-hover"
           )}
           style={{ transitionDuration: "var(--duration-micro)" }}

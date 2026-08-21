@@ -45,10 +45,6 @@ export function SignalField({ className }: { className?: string }) {
           <stop offset="75%" stopColor="var(--color-accent)" />
           <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0" />
         </linearGradient>
-        <radialGradient id={`${id}-wash`} cx="70%" cy="10%" r="70%">
-          <stop offset="0%" stopColor="var(--color-secondary)" stopOpacity="0.10" />
-          <stop offset="100%" stopColor="var(--color-secondary)" stopOpacity="0" />
-        </radialGradient>
         <filter id={`${id}-glow`} x="-40%" y="-200%" width="180%" height="500%">
           <feGaussianBlur stdDeviation="3.2" result="b" />
           <feMerge>
@@ -58,8 +54,14 @@ export function SignalField({ className }: { className?: string }) {
         </filter>
       </defs>
 
-      <rect x="0" y="0" width="1440" height="320" fill={`url(#${id}-wash)`} />
-
+      {/*
+        No background rect here on purpose: a radial-gradient rect filling the
+        whole viewBox created a visible hard-edged rectangle once this SVG's
+        aspect ratio (slice-cropped to the container) diverged from the
+        viewBox's — it read as a "half-rendered" box behind the wave lines.
+        The page's own .marketing-surface wash already provides ambient tone;
+        this component draws line art only.
+      */}
       {layers.map((l, i) => (
         <path
           key={i}

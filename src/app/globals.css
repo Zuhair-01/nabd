@@ -116,12 +116,26 @@
   }
   /* Marketing surfaces sit on a soft radial wash instead of flat white — same
      token background, just given depth. Product screens stay plain (data-dense
-     surfaces read better flat) so this is opt-in via .marketing-surface. */
+     surfaces read better flat) so this is opt-in via .marketing-surface.
+     background-attachment: fixed pins the glows to the viewport so they stay
+     visible the whole way down a long page (pricing, product) instead of
+     being positioned relative to the full document height and only ever
+     showing near the very top, which read as "dull flat white" everywhere
+     past the first screenful. Falls back to scroll-with-page on touch
+     devices where `fixed` is unreliable/janky. */
   .marketing-surface {
     background:
-      radial-gradient(1100px 520px at 12% -8%, color-mix(in srgb, var(--color-secondary) 7%, transparent), transparent 60%),
-      radial-gradient(900px 480px at 92% 8%, color-mix(in srgb, var(--color-accent) 6%, transparent), transparent 55%),
+      radial-gradient(900px 460px at 14% 8%, color-mix(in srgb, var(--color-secondary) 9%, transparent), transparent 62%),
+      radial-gradient(760px 420px at 88% 22%, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 58%),
+      radial-gradient(820px 460px at 20% 82%, color-mix(in srgb, var(--color-secondary) 6%, transparent), transparent 60%),
       var(--color-bg);
+    background-attachment: fixed;
+  }
+  @media (hover: none) {
+    /* touch devices: fixed backgrounds can repaint per-frame during scroll */
+    .marketing-surface {
+      background-attachment: scroll;
+    }
   }
   /* Arabic runs a touch looser — brand rule, not a hack. */
   [lang="ar"], [dir="rtl"] {

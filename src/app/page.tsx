@@ -15,11 +15,13 @@ export default function MarketingHome() {
       <MarketingNav />
 
       {/* Hero */}
-      <section className="relative overflow-hidden border-b border-border">
-        {/* Layered, glowing signal waves — replaces the old flat zigzag motif. */}
-        <SignalField className="pointer-events-none absolute inset-x-0 bottom-0 h-[280px] w-full" />
+      <section className="relative overflow-hidden border-b border-border pb-32 sm:pb-40">
+        {/* Layered, glowing signal waves, pinned to the very bottom strip so they
+            never cross the headline or CTA row above (extra pb- on the section
+            reserves that space instead of letting content and art overlap). */}
+        <SignalField className="pointer-events-none absolute inset-x-0 bottom-0 h-[140px] w-full sm:h-[180px]" />
 
-        <div className="relative mx-auto grid max-w-[1200px] items-center gap-16 px-6 py-24 lg:grid-cols-2">
+        <div className="relative mx-auto grid max-w-[1200px] items-center gap-16 px-6 pt-16 sm:pt-24 lg:grid-cols-2">
           <div>
             <p className="mb-5 inline-flex items-center gap-2 rounded-badge border border-border bg-bg-subtle px-3 py-1 text-label font-semibold uppercase text-text-muted">
               <span className="h-1.5 w-1.5 rounded-badge bg-accent nabd-pulse" aria-hidden="true" />

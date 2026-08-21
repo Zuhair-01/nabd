@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { Bell, Search, Languages } from "lucide-react";
+import { Bell, Search, Languages, Menu } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { Avatar } from "@/components/ui/primitives";
@@ -8,10 +8,12 @@ import { Avatar } from "@/components/ui/primitives";
 export function TopBar({
   query,
   onQuery,
+  onMenuClick,
   unread = 3,
 }: {
   query: string;
   onQuery: (v: string) => void;
+  onMenuClick?: () => void;
   unread?: number;
 }) {
   const { t, locale, setLocale } = useI18n();
@@ -30,8 +32,18 @@ export function TopBar({
   }, []);
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between gap-6 border-b border-border bg-surface px-6">
-      <div className="relative w-full max-w-96">
+    <header className="flex h-16 shrink-0 items-center gap-3 border-b border-border bg-surface px-3 sm:gap-6 sm:px-6">
+      {onMenuClick && (
+        <button
+          onClick={onMenuClick}
+          aria-label="Open navigation"
+          className="shrink-0 rounded-button p-2 text-text-muted transition-colors hover:bg-surface-hover hover:text-text focus-ring md:hidden"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+      )}
+
+      <div className="relative min-w-0 flex-1 sm:max-w-96 sm:flex-none">
         <Search
           className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
           style={{ insetInlineStart: "0.875rem" }}
@@ -44,7 +56,7 @@ export function TopBar({
           onChange={(e) => onQuery(e.target.value)}
           placeholder={t.search}
           aria-label={t.search}
-          className="h-10 w-full rounded-button border border-border bg-bg-subtle ps-10 pe-16 text-small text-text placeholder:text-text-muted focus-ring focus:border-secondary focus:bg-surface"
+          className="h-10 w-full rounded-button border border-border bg-bg-subtle ps-10 pe-4 text-small text-text placeholder:text-text-muted focus-ring focus:border-secondary focus:bg-surface sm:pe-16"
           style={{ transitionDuration: "var(--duration-micro)" }}
         />
         <kbd
@@ -55,15 +67,15 @@ export function TopBar({
         </kbd>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <button
           onClick={() => setLocale(locale === "en" ? "ar" : "en")}
-          className="inline-flex items-center gap-1.5 rounded-button px-2.5 py-2 text-small font-semibold text-text-muted transition-colors hover:bg-surface-hover hover:text-text focus-ring"
+          className="inline-flex items-center gap-1.5 rounded-button px-2 py-2 text-small font-semibold text-text-muted transition-colors hover:bg-surface-hover hover:text-text focus-ring sm:px-2.5"
           style={{ transitionDuration: "var(--duration-micro)" }}
           aria-label={locale === "en" ? "التبديل إلى العربية" : "Switch to English"}
         >
           <Languages className="h-4 w-4" aria-hidden="true" />
-          {locale === "en" ? "العربية" : "EN"}
+          <span className="hidden sm:inline">{locale === "en" ? "العربية" : "EN"}</span>
         </button>
 
         <button

@@ -176,7 +176,16 @@ export function FilterChipBar({
   className?: string;
 }) {
   return (
-    <div className={cn("no-scrollbar flex items-center gap-2 overflow-x-auto pb-1", className)}>
+    <div
+      className={cn(
+        "no-scrollbar flex items-center gap-2 overflow-x-auto pb-1",
+        // A trailing chip cut off at the viewport edge with no visual cue reads
+        // as broken layout rather than "more to scroll" — this fade makes the
+        // affordance visible without adding a scrollbar.
+        "[mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)] rtl:[mask-image:linear-gradient(to_left,black_calc(100%-24px),transparent)]",
+        className
+      )}
+    >
       {filters.map((f) => {
         const on = f.id === active;
         return (
