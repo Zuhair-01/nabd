@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { Avatar, Card } from "@/components/ui/primitives";
 import { ScoreRing } from "@/components/ui/ScoreRing";
 import { useI18n } from "@/lib/i18n";
+import { usePersistentState } from "@/lib/usePersistentState";
 import { SIGNALS, PIPELINE_STAGES, PIPELINE_PLACEMENT, type PipelineStageId } from "@/lib/demo-data";
 
 /**
@@ -18,7 +19,7 @@ export default function PipelinePage() {
   const ar = locale === "ar";
   const pt = t.pipelinePage;
 
-  const [placement, setPlacement] = React.useState<Record<string, PipelineStageId>>(PIPELINE_PLACEMENT);
+  const [placement, setPlacement] = usePersistentState<Record<string, PipelineStageId>>("nabd.pipeline.placement", PIPELINE_PLACEMENT);
 
   const stageOf = (prospectId: string) => placement[prospectId] ?? "qualified";
   const move = (prospectId: string, dir: 1 | -1) => {

@@ -81,3 +81,44 @@ const ordered = [...SIGNALS].sort((a, b) => b.score - a.score).map((s) => s.scor
 assert.deepEqual(ordered, [...ordered].sort((a, b) => b - a));
 
 console.log("OK — demo scores derived:", SIGNALS.map((s) => `${s.prospect.name} ${s.score}`).join(", "));
+
+/* ── automation rule evaluator ─────────────────────────────────────────────── */
+import { evaluateRule, ruleMatches, type AutomationRule } from "../automation";
+
+const highFunding: AutomationRule = {
+  id: "r1",
+  name: "High-score funding signals",
+  trigger: "signal.created",
+  conditions: [
+    { field: "score", operator: "gte", value: 90 },
+    { field: "type", operator: "eq", value: "funding" },
+  ],
+  action: "flag-priority",
+  enabled: true,
+};
+
+const matched = evaluateRule(highFunding, SIGNALS);
+assert.ok(matched.every((s) => s.score >= 90 && s.type === "funding"), "every match must satisfy both conditions");
+assert.ok(
+  SIGNALS.filter((s) => s.score >= 90 && s.type === "funding").every((s) => matched.includes(s)),
+  "no qualifying signal should be missed"
+);
+
+// A disabled rule matches nothing — this is the human-override path.
+const disabled: AutomationRule = { ...highFunding, enabled: false };
+assert.equal(evaluateRule(disabled, SIGNALS).length, 0, "disabled rules must never fire");
+
+// Conditions are AND, not OR: a rule needing both a high score AND funding type
+// must not match a high-score signal of a different type.
+const nonFunding = SIGNALS.find((s) => s.type !== "funding" && s.score >= 50);
+if (nonFunding) {
+  assert.equal(ruleMatches({ ...highFunding, conditions: [{ field: "score", operator: "gte", value: 0 }, { field: "type", operator: "eq", value: "funding" }] }, nonFunding), false);
+}
+
+console.log("OK — automation rule evaluator checks passed");
+
+/* ── persistence hook wiring sanity (real check needs jsdom; this is a static
+   contract check that the module exports what call sites expect) ────────── */
+import { usePersistentState } from "../usePersistentState";
+assert.equal(typeof usePersistentState, "function", "usePersistentState must be exported as a hook");
+console.log("OK — usePersistentState export contract verified");

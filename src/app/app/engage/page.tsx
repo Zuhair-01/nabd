@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { StatePill, type State } from "@/components/ui/StatePill";
 import { Modal, useToast } from "@/components/ui/overlays";
 import { useI18n } from "@/lib/i18n";
+import { usePersistentState } from "@/lib/usePersistentState";
 import { OUTREACH_ITEMS, CAMPAIGNS, findSignal, type OutreachItem } from "@/lib/demo-data";
 import { canTransition, transition, type OutreachState } from "@/lib/outreach";
 
@@ -26,7 +27,7 @@ export default function EngagePage() {
   const et = t.engagePage;
   const toast = useToast();
 
-  const [items, setItems] = React.useState<OutreachItem[]>(OUTREACH_ITEMS);
+  const [items, setItems] = usePersistentState<OutreachItem[]>("nabd.engage.items", OUTREACH_ITEMS);
   const [tab, setTab] = React.useState<"queue" | "campaigns">("queue");
   const [editing, setEditing] = React.useState<OutreachItem | null>(null);
   const [draftText, setDraftText] = React.useState("");
@@ -154,7 +155,9 @@ export default function EngagePage() {
       {tab === "campaigns" && (
         <div className="space-y-4">
           <div className="flex justify-end">
-            <Button leftIcon={<Plus className="h-4 w-4" />}>{et.newCampaign}</Button>
+            <Link href="/app/engage/campaigns/new">
+              <Button leftIcon={<Plus className="h-4 w-4" />}>{et.newCampaign}</Button>
+            </Link>
           </div>
           <Card className="overflow-hidden">
             <div className="overflow-x-auto">

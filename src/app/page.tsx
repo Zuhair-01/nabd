@@ -1,81 +1,23 @@
 import Link from "next/link";
-import {
-  Radar, Target, Gauge, FileSearch, Sparkles, Send, ArrowRight, Check,
-} from "lucide-react";
-import { Logo } from "@/components/brand/Logo";
-import { Waveform } from "@/components/brand/Waveform";
+import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { SignalField } from "@/components/brand/SignalField";
 import { Card } from "@/components/ui/primitives";
 import { ScoreRing } from "@/components/ui/ScoreRing";
 import { SignalPill } from "@/components/ui/SignalPill";
-
-const NAV = ["Product", "Signals", "Prospects", "Campaigns", "Analytics", "Pricing"];
-
-const CAPABILITIES = [
-  { Icon: Radar, t: "Signals", ar: "الإشارات", d: "Funding rounds, leadership moves, hiring surges and intent — detected the day they happen, not the month after." },
-  { Icon: Target, t: "ICP", ar: "العميل المثالي", d: "Define who is worth reaching once. Every signal is then judged against it automatically." },
-  { Icon: Gauge, t: "Scoring", ar: "التقييم", d: "FIT × SIGNAL × TIMING, multiplied not averaged — so a cold signal never reads as an opportunity." },
-  { Icon: FileSearch, t: "Research", ar: "البحث", d: "A sourced brief on the account before you write a word. Every claim carries its source." },
-  { Icon: Sparkles, t: "AI Personalization", ar: "التخصيص الذكي", d: "Drafts written from the actual signal, not a merge field. Precise, relevant, actionable." },
-  { Icon: Send, t: "Outreach", ar: "التواصل", d: "Nothing sends without human review. Approval is structural, not a setting you can switch off." },
-];
-
-const STEPS = [
-  ["Detect", "A signal appears", "NABD watches funding, hiring, leadership and intent across your market."],
-  ["Identify", "It expands into a prospect", "The account is enriched and the real buyer is named."],
-  ["Score", "The score updates", "FIT × SIGNAL × TIMING resolves to one number you can act on."],
-  ["Act", "The opportunity path", "A drafted, sourced message waits for your approval."],
-];
-
-const PLANS = [
-  { name: "Starter", price: "$0", note: "For one seller testing the signal", features: ["100 signals / month", "1 ICP", "Manual outreach", "Community support"], cta: "Start Free" },
-  { name: "Pro", price: "$149", note: "Per seat, per month", features: ["Unlimited signals", "5 ICPs + custom scoring", "AI drafting + approval queue", "CRM sync", "Priority support"], cta: "Start Free", popular: true },
-  { name: "Agency", price: "Talk to us", note: "One NABD. Every client.", features: ["Multi-client workspaces", "White-label branding", "Client reporting + API", "Dedicated success manager"], cta: "Contact Sales" },
-];
-
-const FAQ = [
-  ["Where do the signals come from?", "Public filings, funding databases, job boards, news, company sites and first-party intent from your own properties. Every signal on a prospect page carries the source that produced it."],
-  ["Does NABD send email on its own?", "No. Drafts are generated, but the state machine has no path from draft to sent that skips human approval. That is a structural guarantee, not a preference."],
-  ["Is Arabic a real locale or a translation layer?", "Real. The interface mirrors fully in RTL, Arabic copy is written rather than machine-translated, and Arabic type runs on its own line-height scale."],
-  ["What happens to a signal that goes cold?", "It decays. Each signal type has a half-life — buying intent halves in a week, a funding round in six. Timing erodes and the score falls with it."],
-];
+import { Reveal } from "@/components/ui/Reveal";
+import { FlowDiagram } from "@/components/marketing/FlowDiagram";
+import { MarketingNav, MarketingFooter } from "@/components/marketing/Chrome";
+import { CAPABILITIES, PLANS, FAQ } from "@/lib/marketing-data";
 
 export default function MarketingHome() {
   return (
-    <div className="min-h-screen bg-bg">
-      {/* Nav */}
-      <header className="sticky top-0 z-40 border-b border-border bg-bg/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-8 px-6">
-          <Logo size={22} />
-          <nav className="hidden items-center gap-7 lg:flex" aria-label="Main">
-            {NAV.map((n) => (
-              <a key={n} href={`#${n.toLowerCase()}`} className="text-small font-medium text-text-muted transition-colors hover:text-text focus-ring">
-                {n}
-              </a>
-            ))}
-          </nav>
-          <div className="flex items-center gap-3">
-            <Link href="/app" className="text-small font-medium text-text-muted hover:text-text focus-ring">
-              Login
-            </Link>
-            <Link
-              href="/app"
-              className="inline-flex h-10 items-center rounded-button bg-secondary px-4 text-small font-semibold text-white shadow-sm transition-colors hover:bg-secondary-hover focus-ring"
-            >
-              Start Free
-            </Link>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen marketing-surface">
+      <MarketingNav />
 
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-border">
-        {/* The motif runs along the base of the hero — it must never cross the headline. */}
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 text-border-strong/70"
-          aria-hidden="true"
-        >
-          <Waveform className="w-full" width={1600} dotColor="var(--color-accent)" animate />
-        </div>
+        {/* Layered, glowing signal waves — replaces the old flat zigzag motif. */}
+        <SignalField className="pointer-events-none absolute inset-x-0 bottom-0 h-[280px] w-full" />
 
         <div className="relative mx-auto grid max-w-[1200px] items-center gap-16 px-6 py-24 lg:grid-cols-2">
           <div>
@@ -97,7 +39,7 @@ export default function MarketingHome() {
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <Link
-                href="/app"
+                href="/signup"
                 className="inline-flex h-12 items-center gap-2 rounded-button bg-secondary px-7 text-body font-semibold text-white shadow-sm transition-colors hover:bg-secondary-hover focus-ring"
               >
                 Start Free
@@ -167,41 +109,48 @@ export default function MarketingHome() {
       {/* Capabilities */}
       <section id="product" className="border-b border-border py-20">
         <div className="mx-auto max-w-[1200px] px-6">
-          <p className="text-label font-bold uppercase text-text-muted">Capabilities</p>
-          <h2 className="mt-2 text-h1">Six parts, one loop.</h2>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-label font-bold uppercase text-text-muted">Capabilities</p>
+              <h2 className="mt-2 text-h1">Six parts, one loop.</h2>
+            </div>
+            <Link href="/product" className="inline-flex items-center gap-1 text-small font-semibold text-secondary hover:text-secondary-hover focus-ring">
+              See the full product tour
+              <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
+            </Link>
+          </div>
           <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {CAPABILITIES.map(({ Icon, t, ar, d }) => (
-              <Card key={t} interactive className="p-6">
-                <Icon className="h-8 w-8 text-secondary" aria-hidden="true" />
-                <h3 className="mt-4 text-h3">
-                  {t} <span lang="ar" className="text-small font-medium text-text-muted">· {ar}</span>
-                </h3>
-                <p className="mt-2 text-small leading-relaxed text-text-muted">{d}</p>
-              </Card>
+            {CAPABILITIES.map(({ Icon, t, ar, d }, i) => (
+              <Reveal key={t} delay={i * 60}>
+                <Card interactive className="h-full p-6">
+                  <Icon className="h-8 w-8 text-secondary" aria-hidden="true" />
+                  <h3 className="mt-4 text-h3">
+                    {t} <span lang="ar" className="text-small font-medium text-text-muted">· {ar}</span>
+                  </h3>
+                  <p className="mt-2 text-small leading-relaxed text-text-muted">{d}</p>
+                </Card>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      {/* How it works — the board's four motion frames */}
-      <section id="how" className="border-b border-border bg-bg-subtle py-20">
-        <div className="mx-auto max-w-[1200px] px-6">
+      {/* How it works — animated 3D flow, the board's four motion frames */}
+      <section id="how" className="relative overflow-hidden border-b border-border py-20">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(900px 420px at 50% -10%, color-mix(in srgb, var(--color-secondary) 6%, transparent), transparent 60%), var(--color-bg-subtle)",
+          }}
+          aria-hidden="true"
+        />
+        <div className="relative mx-auto max-w-[1200px] px-6">
           <p className="text-label font-bold uppercase text-text-muted">How it works</p>
           <h2 className="mt-2 text-h1">Signal → Prospect → Score → Opportunity.</h2>
-          <ol className="mt-10 grid gap-6 md:grid-cols-4">
-            {STEPS.map(([tag, title, body], i) => (
-              <li key={tag}>
-                <div className="mb-4 flex items-center gap-3">
-                  <span className="grid h-8 w-8 place-items-center rounded-avatar bg-primary text-small font-bold text-white tabular-nums">
-                    {i + 1}
-                  </span>
-                  <span className="text-label font-bold uppercase text-text-muted">{tag}</span>
-                </div>
-                <h3 className="text-h3">{title}</h3>
-                <p className="mt-2 text-small leading-relaxed text-text-muted">{body}</p>
-              </li>
-            ))}
-          </ol>
+          <div className="mt-14">
+            <FlowDiagram />
+          </div>
         </div>
       </section>
 
@@ -216,6 +165,10 @@ export default function MarketingHome() {
               Run signals, agents, campaigns and pipeline for every client from one workspace —
               with their branding on the reports, not yours.
             </p>
+            <Link href="/agency" className="mt-5 inline-flex items-center gap-1 text-small font-semibold text-secondary hover:text-secondary-hover focus-ring">
+              Explore agency mode
+              <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
+            </Link>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {["Client signals", "Campaigns", "Shared pipeline", "White-label reporting"].map((x) => (
@@ -231,11 +184,20 @@ export default function MarketingHome() {
       {/* Pricing */}
       <section id="pricing" className="border-b border-border bg-bg-subtle py-20">
         <div className="mx-auto max-w-[1200px] px-6">
-          <p className="text-label font-bold uppercase text-text-muted">Pricing</p>
-          <h2 className="mt-2 text-h1">Simple pricing. Serious signal.</h2>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-label font-bold uppercase text-text-muted">Pricing</p>
+              <h2 className="mt-2 text-h1">Simple pricing. Serious signal.</h2>
+            </div>
+            <Link href="/pricing" className="inline-flex items-center gap-1 text-small font-semibold text-secondary hover:text-secondary-hover focus-ring">
+              Full plan comparison
+              <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
+            </Link>
+          </div>
           <div className="mt-10 grid gap-6 lg:grid-cols-3">
-            {PLANS.map((p) => (
-              <Card key={p.name} className={p.popular ? "border-secondary p-6 shadow-md" : "p-6"}>
+            {PLANS.map((p, i) => (
+              <Reveal key={p.name} delay={i * 80}>
+              <Card className={p.popular ? "h-full border-secondary p-6 shadow-md" : "h-full p-6"}>
                 <div className="flex items-center justify-between">
                   <h3 className="text-h3">{p.name}</h3>
                   {p.popular && (
@@ -255,7 +217,7 @@ export default function MarketingHome() {
                   ))}
                 </ul>
                 <Link
-                  href="/app"
+                  href={p.cta === "Contact Sales" ? "/agency" : "/signup"}
                   className={
                     "mt-7 inline-flex h-11 w-full items-center justify-center rounded-button text-small font-semibold transition-colors focus-ring " +
                     (p.popular
@@ -266,6 +228,7 @@ export default function MarketingHome() {
                   {p.cta}
                 </Link>
               </Card>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -276,8 +239,9 @@ export default function MarketingHome() {
         <div className="mx-auto max-w-[760px] px-6">
           <h2 className="text-h1">Questions worth asking.</h2>
           <div className="mt-8 divide-y divide-border border-y border-border">
-            {FAQ.map(([q, a]) => (
-              <details key={q} className="group py-5">
+            {FAQ.map(([q, a], i) => (
+              <Reveal key={q} delay={i * 50}>
+              <details className="group py-5">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-h3 focus-ring">
                   {q}
                   <span className="text-text-muted transition-transform group-open:rotate-45" aria-hidden="true">
@@ -286,6 +250,7 @@ export default function MarketingHome() {
                 </summary>
                 <p className="mt-3 text-body leading-relaxed text-text-muted">{a}</p>
               </details>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -299,7 +264,7 @@ export default function MarketingHome() {
             نحوّل إشارات السوق إلى مبيعات.
           </p>
           <Link
-            href="/app"
+            href="/signup"
             className="mt-8 inline-flex h-12 items-center gap-2 rounded-button bg-secondary px-8 text-body font-semibold text-white transition-colors hover:bg-secondary-hover focus-ring"
           >
             Start Free
@@ -308,14 +273,7 @@ export default function MarketingHome() {
         </div>
       </section>
 
-      <footer className="border-t border-border py-10">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6">
-          <Logo size={18} />
-          <p className="text-small text-text-muted">
-            © {new Date().getFullYear()} NABD. Know who to reach. Know why now.
-          </p>
-        </div>
-      </footer>
+      <MarketingFooter />
     </div>
   );
 }

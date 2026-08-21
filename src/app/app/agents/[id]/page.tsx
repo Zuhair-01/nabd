@@ -8,6 +8,7 @@ import { StatePill } from "@/components/ui/StatePill";
 import { Timeline } from "@/components/ui/data";
 import { Button } from "@/components/ui/Button";
 import { useI18n } from "@/lib/i18n";
+import { usePersistentState } from "@/lib/usePersistentState";
 import { AGENTS } from "@/lib/demo-data";
 
 export default function AgentDetail() {
@@ -19,7 +20,7 @@ export default function AgentDetail() {
   const seed = AGENTS.find((a) => a.id === id);
   if (!seed) notFound();
 
-  const [state, setState] = React.useState(seed.state);
+  const [state, setState] = usePersistentState(`nabd.agent.${seed.id}.state`, seed.state);
 
   return (
     <div className="mx-auto max-w-[900px] space-y-6">

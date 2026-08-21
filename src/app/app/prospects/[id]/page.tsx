@@ -79,7 +79,9 @@ export default function ProspectDetail() {
           </div>
         </div>
         <div className="flex gap-3">
-          <Button variant="secondary" leftIcon={<Search className="h-4 w-4" />}>{t.enrich}</Button>
+          <Link href="/app/enrichment">
+            <Button variant="secondary" leftIcon={<Search className="h-4 w-4" />}>{t.enrich}</Button>
+          </Link>
           <Button leftIcon={<Send className="h-4 w-4" />} onClick={() => setDraftOpen(true)}>
             {t.draft}
           </Button>
@@ -180,7 +182,11 @@ export default function ProspectDetail() {
               ? "شغّل وكيل البحث لتوليد ملخص مدعوم بالمصادر عن هذا الحساب."
               : "Run the research agent to generate a sourced brief on this account."
           }
-          action={<Button variant="secondary">{ar ? "تشغيل البحث" : "Run research"}</Button>}
+          action={
+            <Link href="/app/research">
+              <Button variant="secondary">{ar ? "فتح مركز البحث" : "Open Research Hub"}</Button>
+            </Link>
+          }
         />
       )}
 

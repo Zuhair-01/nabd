@@ -482,3 +482,20 @@ export const OUTREACH_FUNNEL = [
 ];
 
 export const SCORE_TREND = [71, 74, 76, 79, 81, 84, 87];
+
+/* ── Agency: clients this workspace manages ───────────────────────────────── */
+export type Client = {
+  id: string;
+  name: string;
+  plan: "Starter" | "Pro" | "Agency";
+  seats: number;
+  usagePct: number;
+  health: "good" | "at-risk";
+};
+
+export const CLIENTS: Client[] = [
+  { id: "acme", name: "Acme Corp", plan: "Pro", seats: 4, usagePct: 62, health: "good" },
+  { id: "betacorp", name: "BetaCorp", plan: "Pro", seats: 6, usagePct: 88, health: "good" },
+  { id: "deltech", name: "Deltech", plan: "Starter", seats: 1, usagePct: 95, health: "at-risk" },
+  { id: "northwind", name: "Northwind", plan: "Pro", seats: 3, usagePct: 41, health: "good" },
+];

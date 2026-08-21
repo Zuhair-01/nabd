@@ -2,6 +2,8 @@
 import React from "react";
 import Link from "next/link";
 import { Card, Avatar, SectionLabel } from "@/components/ui/primitives";
+import { Button } from "@/components/ui/Button";
+import { Target } from "lucide-react";
 import { ScoreRing } from "@/components/ui/ScoreRing";
 import { SignalPill } from "@/components/ui/SignalPill";
 import { StatePill } from "@/components/ui/StatePill";
@@ -28,13 +30,20 @@ export default function ProspectsPage() {
 
   return (
     <div className="mx-auto max-w-[1200px] space-y-6">
-      <header>
-        <h1 className="text-h1">{t.prospects}</h1>
-        <p className="mt-1 text-small text-text-muted">
-          {ar
-            ? "كل عميل محتمل مُقيَّم بمعادلة الملاءمة × الإشارة × التوقيت."
-            : "Every prospect scored by FIT × SIGNAL × TIMING."}
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-h1">{t.prospects}</h1>
+          <p className="mt-1 text-small text-text-muted">
+            {ar
+              ? "كل عميل محتمل مُقيَّم بمعادلة الملاءمة × الإشارة × التوقيت."
+              : "Every prospect scored by FIT × SIGNAL × TIMING."}
+          </p>
+        </div>
+        <Link href="/app/icp">
+          <Button variant="secondary" leftIcon={<Target className="h-4 w-4" />}>
+            {ar ? "بناء الملف المثالي" : "ICP Builder"}
+          </Button>
+        </Link>
       </header>
 
       <FilterChipBar

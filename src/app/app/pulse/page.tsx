@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/overlays";
 import { useSearch } from "@/components/shell/AppShell";
 import { useI18n } from "@/lib/i18n";
+import { usePersistentState } from "@/lib/usePersistentState";
 import { SIGNALS } from "@/lib/demo-data";
 
 type FilterId = "active" | "high" | "recent" | "saas" | "territory";
@@ -19,7 +20,8 @@ export default function PulsePage() {
   const toast = useToast();
   const query = useSearch();
   const [filter, setFilter] = React.useState<FilterId>("active");
-  const [approved, setApproved] = React.useState<Set<string>>(new Set());
+  const [approvedIds, setApprovedIds] = usePersistentState<string[]>("nabd.pulse.approved", []);
+  const approved = React.useMemo(() => new Set(approvedIds), [approvedIds]);
   // -1 = the operator has not taken keyboard control yet, so nothing is ringed.
   const [cursor, setCursor] = React.useState(-1);
 
@@ -53,7 +55,7 @@ export default function PulsePage() {
 
   const approve = React.useCallback(
     (id: string) => {
-      setApproved((prev) => new Set(prev).add(id));
+      setApprovedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
       toast({ tone: "success", text: locale === "ar" ? "تم اعتماد المسودة وإرسالها" : "Draft approved and queued for send" });
     },
     [toast, locale]

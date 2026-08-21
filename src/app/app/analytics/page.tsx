@@ -1,6 +1,9 @@
 "use client";
 import React from "react";
+import Link from "next/link";
+import { SlidersHorizontal } from "lucide-react";
 import { Card, SectionLabel } from "@/components/ui/primitives";
+import { Button } from "@/components/ui/Button";
 import { Tabs, Sparkline, Donut } from "@/components/ui/data";
 import { KPIS, SIGNAL_TYPE_BREAKDOWN, OUTREACH_FUNNEL, PIPELINE_SEGMENTS, SCORE_TREND } from "@/lib/demo-data";
 import { useI18n } from "@/lib/i18n";
@@ -15,9 +18,16 @@ export default function AnalyticsPage() {
 
   return (
     <div className="mx-auto max-w-[1100px] space-y-6">
-      <header>
-        <h1 className="text-h1">{at.title}</h1>
-        <p className="mt-1 text-small text-text-muted">{at.sub}</p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-h1">{at.title}</h1>
+          <p className="mt-1 text-small text-text-muted">{at.sub}</p>
+        </div>
+        <Link href="/app/scoring">
+          <Button variant="secondary" leftIcon={<SlidersHorizontal className="h-4 w-4" />}>
+            {ar ? "قواعد التقييم" : "Scoring Rules"}
+          </Button>
+        </Link>
       </header>
 
       <Tabs

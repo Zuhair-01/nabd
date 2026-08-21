@@ -50,7 +50,7 @@ export function Sidebar({
             collapsed ? "justify-center px-2" : "justify-between gap-2 px-4"
           )}
         >
-          {collapsed ? <LogoMark size={32} className="bg-white/10" /> : <Logo size={20} tone="dark" />}
+          {collapsed ? <LogoMark size={32} /> : <Logo size={20} tone="dark" />}
           {!collapsed && (
             <button
               onClick={onToggle}

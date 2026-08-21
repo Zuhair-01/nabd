@@ -114,6 +114,15 @@
     color: var(--color-text);
     font-family: var(--font-sans);
   }
+  /* Marketing surfaces sit on a soft radial wash instead of flat white — same
+     token background, just given depth. Product screens stay plain (data-dense
+     surfaces read better flat) so this is opt-in via .marketing-surface. */
+  .marketing-surface {
+    background:
+      radial-gradient(1100px 520px at 12% -8%, color-mix(in srgb, var(--color-secondary) 7%, transparent), transparent 60%),
+      radial-gradient(900px 480px at 92% 8%, color-mix(in srgb, var(--color-accent) 6%, transparent), transparent 55%),
+      var(--color-bg);
+  }
   /* Arabic runs a touch looser — brand rule, not a hack. */
   [lang="ar"], [dir="rtl"] {
     font-family: var(--font-arabic);
@@ -161,3 +170,17 @@
   50%      { opacity: .7; transform: scale(1.05); }
 }
 .nabd-pulse { animation: nabd-pulse 1.8s var(--ease-nabd) infinite; }
+
+/* Scroll-reveal for marketing sections — IntersectionObserver toggles this class. */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity var(--duration-complex) var(--ease-nabd), transform var(--duration-complex) var(--ease-nabd);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+}

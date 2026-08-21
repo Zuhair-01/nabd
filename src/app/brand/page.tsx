@@ -1,5 +1,5 @@
 import { Logo, LogoMark } from "@/components/brand/Logo";
-import { Waveform } from "@/components/brand/Waveform";
+import { SignalField } from "@/components/brand/SignalField";
 
 const swatches = [
   ["Deep Slate-Navy", "#0D1729"], ["Refined Teal", "#0D9488"],
@@ -27,15 +27,15 @@ export default function BrandSheet() {
           <Logo size={40} tone="dark" />
           <Logo size={24} tone="dark" />
           <div className="flex items-center gap-3">
-            <LogoMark size={32} className="bg-white/10" /> <Logo size={20} tone="dark" />
+            <LogoMark size={32} /> <Logo size={20} tone="dark" />
           </div>
         </div>
       </section>
 
       <section className="space-y-4">
         <p className="text-label uppercase text-text-muted">Graphic motif</p>
-        <div className="rounded-card border border-border bg-surface p-8 text-primary">
-          <Waveform className="w-full text-border-strong" dotColor="#F59E0B" animate />
+        <div className="relative h-56 overflow-hidden rounded-card border border-border bg-bg-subtle">
+          <SignalField className="absolute inset-0 h-full w-full" />
         </div>
       </section>
 

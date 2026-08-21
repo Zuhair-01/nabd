@@ -43,3 +43,7 @@ next-env.d.ts
 # local verification artifacts — not part of the shipped app
 /docs/shots/
 /docs/ref-pulse-feed.jpg
+/docs/shots-prod/
+
+.vercel
+.env*
