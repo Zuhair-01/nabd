@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   NABD | نبض — design tokens
+   Authority: brand identity board (2026-08-21). See docs/BRAND.md §4.
+   ========================================================================== */
+@theme {
+  /* --- Brand & background --- */
+  --color-primary: #0D1729;          /* Deep Slate-Navy — sidebar, dark surfaces */
+  --color-primary-hover: #1E293B;
+  --color-secondary: #0D9488;        /* Refined Teal — primary action */
+  --color-secondary-hover: #0F766E;
+  --color-accent: #F59E0B;           /* Warm Amber-Signal */
+  --color-accent-hover: #D97706;
+
+  --color-bg: #FFFFFF;
+  --color-bg-subtle: #F8FAFC;
+  --color-bg-elevated: #FFFFFF;
+  --color-bg-dark: #0F172A;
+
+  /* --- Surfaces & text --- */
+  --color-surface: #FFFFFF;
+  --color-surface-hover: #F1F5F9;
+  --color-border: #E2E8F0;
+  --color-border-strong: #CBD5E1;
+  --color-text: #0F172A;
+  --color-text-muted: #64748B;
+  --color-text-inverse: #F8FAFC;
+
+  /* --- Semantic states --- */
+  --color-success: #109981;          /* Success Teal-Green (board, not #059669) */
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;           /* Danger Soft Red (board, not #DC2626) */
+  --color-signal: #F59E0B;
+
+  /* --- Score bands --- */
+  --color-score-high: #109981;
+  --color-score-mid: #D97706;
+  --color-score-low: #94A3B8;
+
+  /* --- Radii --- */
+  --radius-button: 8px;
+  --radius-card: 12px;
+  --radius-badge: 999px;
+  --radius-modal: 16px;
+  --radius-avatar: 999px;
+  --radius-tooltip: 6px;
+
+  /* --- Shadows --- */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+
+  /* --- Type scale --- */
+  --font-sans: "Inter", var(--font-inter), system-ui, sans-serif;
+  --font-arabic: var(--font-arabic), "IBM Plex Sans Arabic", "Noto Sans Arabic", system-ui, sans-serif;
+
+  --text-display: 48px;
+  --text-display--line-height: 56px;
+  --text-display--font-weight: 700;
+  --text-display--letter-spacing: -0.02em;
+  --text-h1: 32px;
+  --text-h1--line-height: 40px;
+  --text-h1--font-weight: 700;
+  --text-h2: 24px;
+  --text-h2--line-height: 32px;
+  --text-h2--font-weight: 600;
+  --text-h3: 18px;
+  --text-h3--line-height: 28px;
+  --text-h3--font-weight: 600;
+  --text-body: 15px;
+  --text-body--line-height: 24px;
+  --text-small: 13px;
+  --text-small--line-height: 20px;
+  --text-label: 12px;
+  --text-label--line-height: 16px;
+  --text-label--font-weight: 500;
+  --text-label--letter-spacing: 0.04em;
+  --text-data: 14px;
+  --text-data--line-height: 20px;
+  --text-data--font-weight: 500;
+
+  /* --- Motion --- */
+  --ease-nabd: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+/* Motion durations live outside @theme so reduced-motion can zero them. */
+:root {
+  --duration-micro: 150ms;
+  --duration-standard: 220ms;
+  --duration-complex: 320ms;
+  --shadow-focus: 0 0 0 3px rgba(13, 148, 136, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-micro: 0ms;
+    --duration-standard: 0ms;
+    --duration-complex: 0ms;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background: var(--color-bg-subtle);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+  }
+  /* Arabic runs a touch looser — brand rule, not a hack. */
+  [lang="ar"], [dir="rtl"] {
+    font-family: var(--font-arabic);
+    line-height: 1.75;
+  }
+  /* Every score, price, count and timestamp is tabular. */
+  .tnum, [data-numeric] {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+    border-radius: var(--radius-button);
+  }
+}
+
+@utility focus-ring {
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+}
+
+/* Scrollbar: present but quiet. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* --- Motion language: signal appears → expands → score updates → path (BRAND §10) --- */
+@keyframes nabd-trace {
+  from { stroke-dasharray: 1200; stroke-dashoffset: 1200; }
+  to   { stroke-dasharray: 1200; stroke-dashoffset: 0; }
+}
+.nabd-trace { animation: nabd-trace 1.6s var(--ease-nabd) forwards; }
+
+@keyframes nabd-signal-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+.nabd-signal-in { animation: nabd-signal-in var(--duration-standard) var(--ease-nabd) both; }
+
+@keyframes nabd-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: .7; transform: scale(1.05); }
+}
+.nabd-pulse { animation: nabd-pulse 1.8s var(--ease-nabd) infinite; }
