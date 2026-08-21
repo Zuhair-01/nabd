@@ -1,69 +1,82 @@
 "use client";
 import React from "react";
-import { useRouter } from "next/navigation";
-import { Activity } from "lucide-react";
-import { PulseCard } from "@/components/product/PulseCard";
-import { FilterChipBar } from "@/components/ui/data";
-import { EmptyState } from "@/components/ui/primitives";
+import { Activity, ExternalLink, RefreshCw, Upload, Mail } from "lucide-react";
+import { Card, SectionLabel, EmptyState } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
+import { ScoreRing } from "@/components/ui/ScoreRing";
+import { SignalPill } from "@/components/ui/SignalPill";
+import { FilterChipBar } from "@/components/ui/data";
 import { useToast } from "@/components/ui/overlays";
 import { useSearch } from "@/components/shell/AppShell";
-import { useI18n } from "@/lib/i18n";
-import { usePersistentState } from "@/lib/usePersistentState";
-import { SIGNALS } from "@/lib/demo-data";
+import { cn } from "@/lib/cn";
+import type { SignalRow, CompanyRow, ContactRow, SignalType } from "@/lib/db";
 
-type FilterId = "active" | "high" | "recent" | "saas" | "territory";
+type Signal = SignalRow & { company: CompanyRow };
+type FilterId = "active" | "high" | "recent" | "funding" | "hiring";
 
+/**
+ * The Pulse Feed — unified onto the real pipeline (Phase 2c). Was two
+ * surfaces (this page on lib/demo-data.ts, /app/live on the real DB) until
+ * the real pipeline was trusted end to end; now this is the only one, and
+ * /app/live redirects here (see next.config.ts). Every card shows only
+ * what's real: a real headline, a real source link, real Hunter contacts —
+ * no fabricated "why" reasoning or AI copy, because none of that exists
+ * for a plain news headline. Import/scan controls (from the old /app/live)
+ * live in a collapsible panel so returning users land on the feed, not a form.
+ */
 export default function PulsePage() {
-  const { t, locale } = useI18n();
-  const router = useRouter();
   const toast = useToast();
   const query = useSearch();
+  const [signals, setSignals] = React.useState<Signal[]>([]);
+  const [loading, setLoading] = React.useState(true);
   const [filter, setFilter] = React.useState<FilterId>("active");
-  const [approvedIds, setApprovedIds] = usePersistentState<string[]>("nabd.pulse.approved", []);
-  const approved = React.useMemo(() => new Set(approvedIds), [approvedIds]);
-  // -1 = the operator has not taken keyboard control yet, so nothing is ringed.
   const [cursor, setCursor] = React.useState(-1);
+  const [sourcesOpen, setSourcesOpen] = React.useState(false);
+  const [csv, setCsv] = React.useState("");
+  const [importing, setImporting] = React.useState(false);
+  const [scanning, setScanning] = React.useState(false);
+  const [enrichingId, setEnrichingId] = React.useState<string | null>(null);
+  const [contactsByCompany, setContactsByCompany] = React.useState<Record<string, ContactRow[]>>({});
+
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    const res = await fetch("/api/signals");
+    const data = await res.json();
+    setSignals(data.signals ?? []);
+    setLoading(false);
+  }, []);
+
+  React.useEffect(() => {
+    load();
+  }, [load]);
 
   const filters = [
-    { id: "active", label: t.filters.active },
-    { id: "high", label: t.filters.high },
-    { id: "recent", label: t.filters.recent },
-    { id: "saas", label: t.filters.saas },
-    { id: "territory", label: t.filters.territory },
+    { id: "active", label: "All signals" },
+    { id: "high", label: "High score (70+)" },
+    { id: "recent", label: "Last 24h" },
+    { id: "funding", label: "Funding" },
+    { id: "hiring", label: "Hiring" },
   ];
 
   const visible = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    return SIGNALS.filter((s) => {
-      const hay = [s.prospect.name, s.prospect.nameAr, s.prospect.company, s.prospect.location, s.type]
-        .join(" ")
-        .toLowerCase();
+    return signals.filter((s) => {
+      const hay = [s.company.name, s.company.domain, s.headline, s.type].join(" ").toLowerCase();
       if (q && !hay.includes(q)) return false;
-      if (filter === "high") return s.score >= 90;
-      if (filter === "recent") return /h ago|yesterday/.test(s.detectedAt);
-      if (filter === "saas") return s.type === "funding" || s.type === "intent";
-      if (filter === "territory") return /Saudi|UAE|Qatar/.test(s.prospect.location);
+      if (filter === "high") return s.score >= 70;
+      if (filter === "recent") return Date.now() - new Date(s.detectedAt).getTime() < 24 * 60 * 60 * 1000;
+      if (filter === "funding") return s.type === "funding";
+      if (filter === "hiring") return s.type === "hiring";
       return true;
     });
-  }, [query, filter]);
+  }, [signals, query, filter]);
 
-  // Keep the keyboard cursor inside the list whenever filtering shrinks it.
   React.useEffect(() => {
     setCursor((c) => (c < 0 ? c : Math.min(c, visible.length - 1)));
   }, [visible.length]);
 
-  const approve = React.useCallback(
-    (id: string) => {
-      setApprovedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-      toast({ tone: "success", text: locale === "ar" ? "تم اعتماد المسودة وإرسالها" : "Draft approved and queued for send" });
-    },
-    [toast, locale]
-  );
-
-  const open = React.useCallback((id: string) => router.push(`/app/prospects/${id}`), [router]);
-
-  // j/k move, a approves, enter opens — the operator shortcuts from the spec.
+  // j/k move, Enter opens the real source article — no fake "approve & send"
+  // step exists for real leads yet, so there is nothing honest to bind to "a".
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -71,30 +84,99 @@ export default function PulsePage() {
       const current = visible[cursor];
       if (e.key === "j") setCursor((c) => Math.min(c + 1, visible.length - 1));
       else if (e.key === "k") setCursor((c) => Math.max(c - 1, 0));
-      else if (e.key === "a" && current) approve(current.id);
-      else if (e.key === "Enter" && current) open(current.id);
+      else if (e.key === "Enter" && current) window.open(current.sourceUrl, "_blank", "noopener,noreferrer");
       else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [visible, cursor, approve, open]);
+  }, [visible, cursor]);
+
+  const doImport = async () => {
+    if (!csv.trim()) return;
+    setImporting(true);
+    const res = await fetch("/api/companies/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ csv }),
+    });
+    const data = await res.json();
+    setImporting(false);
+    if (res.ok) {
+      toast({ tone: "success", text: `Imported ${data.imported} of ${data.results.length} companies` });
+      setCsv("");
+    } else {
+      toast({ tone: "danger", text: data.error ?? "Import failed" });
+    }
+  };
+
+  const doScan = async () => {
+    setScanning(true);
+    const res = await fetch("/api/signals/scan", { method: "POST" });
+    const data = await res.json();
+    setScanning(false);
+    if (res.ok) {
+      toast({ tone: "success", text: `Scanned ${data.scannedCompanies} companies, found ${data.newSignals} new signals` });
+      load();
+    } else {
+      toast({ tone: "danger", text: data.error ?? "Scan failed" });
+    }
+  };
+
+  const doEnrich = async (companyId: string) => {
+    setEnrichingId(companyId);
+    const res = await fetch("/api/contacts/enrich", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ companyId }),
+    });
+    const data = await res.json();
+    setEnrichingId(null);
+    if (res.ok) {
+      setContactsByCompany((prev) => ({ ...prev, [companyId]: data.contacts }));
+      toast({ tone: data.found > 0 ? "success" : "info", text: data.found > 0 ? `Found ${data.found} contact(s) via Hunter` : "No public emails found for this domain" });
+    } else {
+      toast({ tone: "danger", text: data.error ?? "Enrichment failed" });
+    }
+  };
 
   return (
     <div className="mx-auto max-w-[1200px] space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-h1">{t.pulseTitle}</h1>
+            <h1 className="text-h1">Pulse Feed</h1>
             <span className="inline-flex items-center gap-1.5 rounded-badge bg-accent/12 px-2.5 py-1 text-label font-semibold text-accent-hover">
               <span className="h-1.5 w-1.5 rounded-badge bg-accent nabd-pulse" aria-hidden="true" />
-              <span className="tabular-nums">127</span> {t.newSignals}
+              <span className="tabular-nums">{signals.length}</span> real signals
             </span>
           </div>
-          <p className="mt-1 text-small text-text-muted">{t.pulseSub}</p>
+          <p className="mt-1 text-small text-text-muted">Real companies, real free news signals, real Hunter.io contacts.</p>
         </div>
-        <p className="text-label uppercase tracking-wide text-text-muted">{t.equation}</p>
+        <Button variant="secondary" size="sm" onClick={() => setSourcesOpen((v) => !v)}>
+          {sourcesOpen ? "Hide sources" : "Manage sources"}
+        </Button>
       </header>
+
+      {sourcesOpen && (
+        <Card className="space-y-4 p-6">
+          <SectionLabel>Import real companies</SectionLabel>
+          <textarea
+            value={csv}
+            onChange={(e) => setCsv(e.target.value)}
+            placeholder={"One per line: Company Name, domain.com, City, Industry, Headcount (last two optional)\nAcme Corp, acme.com, Riyadh, B2B SaaS, 120"}
+            className="h-24 w-full resize-none rounded-button border border-border bg-bg-subtle p-3 font-mono text-small text-text focus-ring focus:border-secondary"
+          />
+          <div className="flex flex-wrap gap-3">
+            <Button leftIcon={<Upload className="h-4 w-4" />} loading={importing} onClick={doImport}>
+              Import
+            </Button>
+            <Button variant="secondary" leftIcon={<RefreshCw className="h-4 w-4" />} loading={scanning} onClick={doScan}>
+              Scan for new signals (free)
+            </Button>
+          </div>
+        </Card>
+      )}
 
       <FilterChipBar
         filters={filters}
@@ -103,41 +185,75 @@ export default function PulsePage() {
         className="sticky top-0 z-10 -mx-1 bg-bg-subtle/90 px-1 py-2 backdrop-blur"
       />
 
-      {visible.length === 0 ? (
+      {loading ? (
+        <Card className="p-10 text-center text-small text-text-muted">Loading real data…</Card>
+      ) : visible.length === 0 ? (
         <EmptyState
           icon={<Activity className="h-8 w-8" />}
-          title={t.emptyTitle}
-          description={t.emptyBody}
+          title="No signals yet"
+          description="Import real companies and scan for free public news signals from the sources panel above."
           action={
-            <Button variant="secondary" onClick={() => setFilter("active")}>
-              {t.clearFilters}
+            <Button variant="secondary" onClick={() => setSourcesOpen(true)}>
+              Manage sources
             </Button>
           }
         />
       ) : (
         <div className="grid gap-6 xl:grid-cols-2">
           {visible.map((s, i) => (
-            <PulseCard
+            <Card
               key={s.id}
-              signal={s}
-              locale={locale}
-              approved={approved.has(s.id)}
-              onApprove={approve}
-              onOpen={open}
-              isNew={i === 0}
-              className={
-                i === cursor ? "ring-2 ring-secondary/40 ring-offset-2 ring-offset-bg-subtle" : undefined
-              }
-            />
+              interactive
+              className={cn(
+                "space-y-4 p-5",
+                i === cursor && "ring-2 ring-secondary/40 ring-offset-2 ring-offset-bg-subtle"
+              )}
+            >
+              <div className="flex items-center gap-3">
+                <ScoreRing score={s.score} size={40} />
+                <SignalPill type={s.type as SignalType} />
+                <a
+                  href={s.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ms-auto inline-flex items-center gap-1 text-label text-text-muted hover:text-secondary"
+                >
+                  Source <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+              <div>
+                <SectionLabel className="mb-1">{s.company.name}</SectionLabel>
+                <p className="text-small leading-relaxed text-text">{s.headline}</p>
+              </div>
+              <div className="border-t border-border pt-3">
+                {contactsByCompany[s.companyId]?.length ? (
+                  <ul className="space-y-1.5">
+                    {contactsByCompany[s.companyId].map((c) => (
+                      <li key={c.id} className="flex items-center justify-between text-small">
+                        <span className="font-medium">{c.name ?? c.email}</span>
+                        <span className="text-text-muted">{c.title}</span>
+                        <span className="tabular-nums text-label text-text-muted">{c.confidence}% conf.</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    leftIcon={<Mail className="h-3.5 w-3.5" />}
+                    loading={enrichingId === s.companyId}
+                    onClick={() => doEnrich(s.companyId)}
+                  >
+                    Find real contacts (Hunter)
+                  </Button>
+                )}
+              </div>
+            </Card>
           ))}
         </div>
       )}
 
-      <p className="pb-4 text-center text-label text-text-muted">
-        {locale === "ar"
-          ? "استخدم j / k للتنقل، a للاعتماد، Enter لفتح الملف"
-          : "j / k to move · a to approve · Enter to open"}
-      </p>
+      <p className="pb-4 text-center text-label text-text-muted">j / k to move · Enter to open source</p>
     </div>
   );
 }

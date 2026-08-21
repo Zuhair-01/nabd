@@ -15,7 +15,6 @@ const DICT = {
     notifications: "Notifications",
     // nav
     pulse: "Pulse Feed",
-    live: "Live Pulse",
     prospects: "Prospects",
     companies: "Companies",
     agents: "Agents",
@@ -107,7 +106,6 @@ const DICT = {
     search: "ابحث عن إشارات، عملاء…",
     notifications: "الإشعارات",
     pulse: "موجز النبض",
-    live: "النبض الحي",
     prospects: "العملاء المحتملون",
     companies: "الشركات",
     agents: "الوكلاء",

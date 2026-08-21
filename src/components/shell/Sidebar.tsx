@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity, Users, Building2, Bot, Send, Inbox, GitBranch,
-  BarChart3, Settings, Code2, PanelLeftClose, PanelLeftOpen, LayoutDashboard, X, Zap,
+  BarChart3, Settings, Code2, PanelLeftClose, PanelLeftOpen, LayoutDashboard, X,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Logo, LogoMark } from "@/components/brand/Logo";
@@ -14,7 +14,6 @@ import { useI18n } from "@/lib/i18n";
 const NAV = [
   { href: "/app", key: "overview", Icon: LayoutDashboard },
   { href: "/app/pulse", key: "pulse", Icon: Activity },
-  { href: "/app/live", key: "live", Icon: Zap },
   { href: "/app/prospects", key: "prospects", Icon: Users },
   { href: "/app/companies", key: "companies", Icon: Building2 },
   { href: "/app/agents", key: "agents", Icon: Bot },
