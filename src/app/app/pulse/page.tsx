@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { Activity, ExternalLink, RefreshCw, Upload, Mail } from "lucide-react";
+import { Activity, ExternalLink, RefreshCw, Upload, Mail, PenLine, Send } from "lucide-react";
 import { Card, SectionLabel, EmptyState } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
 import { ScoreRing } from "@/components/ui/ScoreRing";
@@ -9,9 +9,10 @@ import { FilterChipBar } from "@/components/ui/data";
 import { useToast } from "@/components/ui/overlays";
 import { useSearch } from "@/components/shell/AppShell";
 import { cn } from "@/lib/cn";
-import type { SignalRow, CompanyRow, ContactRow, SignalType } from "@/lib/db";
+import type { SignalRow, CompanyRow, ContactRow, SignalType, DraftRow } from "@/lib/db";
 
 type Signal = SignalRow & { company: CompanyRow };
+type Draft = DraftRow & { company: CompanyRow; contact: ContactRow };
 type FilterId = "active" | "high" | "recent" | "funding" | "hiring";
 
 /**
@@ -37,6 +38,10 @@ export default function PulsePage() {
   const [scanning, setScanning] = React.useState(false);
   const [enrichingId, setEnrichingId] = React.useState<string | null>(null);
   const [contactsByCompany, setContactsByCompany] = React.useState<Record<string, ContactRow[]>>({});
+  const [drafts, setDrafts] = React.useState<Draft[]>([]);
+  const [draftsOpen, setDraftsOpen] = React.useState(false);
+  const [draftingContactId, setDraftingContactId] = React.useState<string | null>(null);
+  const [sendingId, setSendingId] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -46,9 +51,16 @@ export default function PulsePage() {
     setLoading(false);
   }, []);
 
+  const loadDrafts = React.useCallback(async () => {
+    const res = await fetch("/api/drafts");
+    const data = await res.json();
+    setDrafts(data.drafts ?? []);
+  }, []);
+
   React.useEffect(() => {
     load();
-  }, [load]);
+    loadDrafts();
+  }, [load, loadDrafts]);
 
   const filters = [
     { id: "active", label: "All signals" },
@@ -140,6 +152,41 @@ export default function PulsePage() {
     }
   };
 
+  const doDraft = async (companyId: string, contactId: string, signal: Signal | null) => {
+    setDraftingContactId(contactId);
+    const res = await fetch("/api/drafts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ companyId, contactId, signal }),
+    });
+    const data = await res.json();
+    setDraftingContactId(null);
+    if (res.ok) {
+      toast({ tone: "success", text: "Draft composed — review it under Drafts before sending" });
+      setDraftsOpen(true);
+      loadDrafts();
+    } else {
+      toast({ tone: "danger", text: data.error ?? "Failed to compose draft" });
+    }
+  };
+
+  // The one deliberately-unfired action: real code, real provider wiring
+  // (lib/email.ts), but sending needs a real RESEND_API_KEY that this
+  // session never configured — so this always fails safe until it is.
+  const doSend = async (draftId: string) => {
+    setSendingId(draftId);
+    const res = await fetch(`/api/drafts/${draftId}/send`, { method: "POST" });
+    const data = await res.json();
+    setSendingId(null);
+    if (res.ok) {
+      toast({ tone: "success", text: "Sent" });
+      loadDrafts();
+    } else {
+      toast({ tone: "danger", text: data.error ?? "Send failed" });
+      loadDrafts();
+    }
+  };
+
   return (
     <div className="mx-auto max-w-[1200px] space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -153,10 +200,57 @@ export default function PulsePage() {
           </div>
           <p className="mt-1 text-small text-text-muted">Real companies, real free news signals, real Hunter.io contacts.</p>
         </div>
-        <Button variant="secondary" size="sm" onClick={() => setSourcesOpen((v) => !v)}>
-          {sourcesOpen ? "Hide sources" : "Manage sources"}
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="secondary" size="sm" onClick={() => setDraftsOpen((v) => !v)}>
+            {draftsOpen ? "Hide drafts" : `Drafts (${drafts.length})`}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => setSourcesOpen((v) => !v)}>
+            {sourcesOpen ? "Hide sources" : "Manage sources"}
+          </Button>
+        </div>
       </header>
+
+      {draftsOpen && (
+        <Card className="space-y-4 p-6">
+          <SectionLabel>Outreach drafts</SectionLabel>
+          <p className="text-small text-text-muted">
+            Real drafts composed from real signal/contact facts — review and edit before sending.
+            Sending needs a real email provider configured; until then Send fails safe with a clear error.
+          </p>
+          {drafts.length === 0 ? (
+            <p className="text-small text-text-muted">No drafts yet — use &quot;Draft outreach&quot; on an enriched contact below.</p>
+          ) : (
+            <ul className="space-y-3">
+              {drafts.map((d) => (
+                <li key={d.id} className="rounded-button border border-border p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-small font-semibold text-text">{d.subject}</p>
+                      <p className="text-label text-text-muted">
+                        To {d.contact.name ?? d.contact.email} · {d.company.name} ·{" "}
+                        <span className={cn(d.status === "sent" && "text-success", d.status === "failed" && "text-danger")}>
+                          {d.status}
+                        </span>
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      leftIcon={<Send className="h-3.5 w-3.5" />}
+                      loading={sendingId === d.id}
+                      disabled={d.status === "sent"}
+                      onClick={() => doSend(d.id)}
+                    >
+                      {d.status === "sent" ? "Sent" : "Send"}
+                    </Button>
+                  </div>
+                  <p className="mt-2 whitespace-pre-wrap text-small text-text-muted">{d.body}</p>
+                  {d.error && <p className="mt-2 text-small text-danger">{d.error}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
 
       {sourcesOpen && (
         <Card className="space-y-4 p-6">
@@ -227,12 +321,25 @@ export default function PulsePage() {
               </div>
               <div className="border-t border-border pt-3">
                 {contactsByCompany[s.companyId]?.length ? (
-                  <ul className="space-y-1.5">
+                  <ul className="space-y-2">
                     {contactsByCompany[s.companyId].map((c) => (
-                      <li key={c.id} className="flex items-center justify-between text-small">
-                        <span className="font-medium">{c.name ?? c.email}</span>
-                        <span className="text-text-muted">{c.title}</span>
-                        <span className="tabular-nums text-label text-text-muted">{c.confidence}% conf.</span>
+                      <li key={c.id} className="flex items-center justify-between gap-3 text-small">
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">{c.name ?? c.email}</p>
+                          <p className="truncate text-text-muted">{c.title}</p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="tabular-nums text-label text-text-muted">{c.confidence}% conf.</span>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            leftIcon={<PenLine className="h-3.5 w-3.5" />}
+                            loading={draftingContactId === c.id}
+                            onClick={() => doDraft(s.companyId, c.id, s)}
+                          >
+                            Draft outreach
+                          </Button>
+                        </div>
                       </li>
                     ))}
                   </ul>

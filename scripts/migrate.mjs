@@ -50,6 +50,22 @@ await sql`
   )
 `;
 
+// Real duplicate-contact bug caught for real: re-enriching a company had no
+// dedup, silently doubling every row on each call. Delete the extras
+// (keep the earliest row per companyId+email) before the constraint below
+// can be added — a UNIQUE constraint fails to create over existing dupes.
+await sql`
+  DELETE FROM "Contact" a USING "Contact" b
+  WHERE a.id > b.id AND a."companyId" = b."companyId" AND a.email = b.email AND a.email IS NOT NULL
+`;
+// Postgres has no "ADD CONSTRAINT IF NOT EXISTS" — this script is meant to
+// be safely re-runnable, so the duplicate-constraint error is swallowed.
+try {
+  await sql`ALTER TABLE "Contact" ADD CONSTRAINT contact_company_email_unique UNIQUE ("companyId", email)`;
+} catch (e) {
+  if (!String(e?.message ?? e).includes("already exists")) throw e;
+}
+
 await sql`DO $$ BEGIN
   CREATE TYPE "SignalType" AS ENUM ('funding','hiring','leadership','intent','tech','news','custom');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$`;
@@ -74,6 +90,24 @@ await sql`
 `;
 
 await sql`CREATE INDEX IF NOT EXISTS "Signal_companyId_idx" ON "Signal"("companyId")`;
+
+// Outreach infrastructure (Phase 2i), deliberately stops before send — see
+// src/lib/email.ts and docs on the Draft status lifecycle there.
+await sql`
+  CREATE TABLE IF NOT EXISTS "Draft" (
+    id TEXT PRIMARY KEY,
+    "companyId" TEXT NOT NULL REFERENCES "Company"(id) ON DELETE CASCADE,
+    "contactId" TEXT NOT NULL REFERENCES "Contact"(id) ON DELETE CASCADE,
+    "signalId" TEXT REFERENCES "Signal"(id) ON DELETE SET NULL,
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft',
+    error TEXT,
+    "createdAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
+    "sentAt" TIMESTAMPTZ
+  )
+`;
+await sql`CREATE INDEX IF NOT EXISTS "Draft_companyId_idx" ON "Draft"("companyId")`;
 
 // Real bug caught for real: a "timestamp without time zone" column is
 // ambiguous — the exact same stored row read back 3 hours apart between

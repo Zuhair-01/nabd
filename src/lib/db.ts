@@ -57,6 +57,21 @@ export type ContactRow = {
   source: string;
 };
 
+export type DraftStatus = "draft" | "approved" | "sent" | "failed";
+
+export type DraftRow = {
+  id: string;
+  companyId: string;
+  contactId: string;
+  signalId: string | null;
+  subject: string;
+  body: string;
+  status: DraftStatus;
+  error: string | null;
+  createdAt: string;
+  sentAt: string | null;
+};
+
 const newId = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 /**
@@ -162,10 +177,23 @@ export async function updateSignalScore(id: string, score: number): Promise<void
   await sql`UPDATE "Signal" SET score = ${score} WHERE id = ${id}`;
 }
 
+/**
+ * Real bug caught for real: re-enriching the same company (which happens
+ * naturally — clicking "Find real contacts" again, or a re-verification
+ * pass like this session's own testing) had no dedup at all, silently
+ * doubling every contact row on each call. UNIQUE(companyId, email) + real
+ * upsert closes it — a NULL email is never deduped against (Postgres
+ * treats NULLs as distinct), which is correct: there's nothing to merge
+ * without an email to key on.
+ */
 export async function insertContact(input: Omit<ContactRow, "id">): Promise<ContactRow> {
   const rows = await sql`
     INSERT INTO "Contact" (id, "companyId", name, title, email, confidence, source)
     VALUES (${newId()}, ${input.companyId}, ${input.name}, ${input.title}, ${input.email}, ${input.confidence}, ${input.source})
+    ON CONFLICT ("companyId", email) DO UPDATE SET
+      name = EXCLUDED.name,
+      title = EXCLUDED.title,
+      confidence = EXCLUDED.confidence
     RETURNING *
   `;
   return rows[0] as ContactRow;
@@ -174,4 +202,63 @@ export async function insertContact(input: Omit<ContactRow, "id">): Promise<Cont
 export async function listContacts(companyId: string): Promise<ContactRow[]> {
   const rows = await sql`SELECT * FROM "Contact" WHERE "companyId" = ${companyId} ORDER BY confidence DESC NULLS LAST`;
   return rows as ContactRow[];
+}
+
+/** Outreach infrastructure, stopping deliberately before send — see lib/email.ts. */
+export async function insertDraft(input: {
+  companyId: string;
+  contactId: string;
+  signalId: string | null;
+  subject: string;
+  body: string;
+}): Promise<DraftRow> {
+  const rows = await sql`
+    INSERT INTO "Draft" (id, "companyId", "contactId", "signalId", subject, body, status, "createdAt")
+    VALUES (${newId()}, ${input.companyId}, ${input.contactId}, ${input.signalId}, ${input.subject}, ${input.body}, 'draft', now())
+    RETURNING *
+  `;
+  return rows[0] as DraftRow;
+}
+
+export async function listDrafts(): Promise<(DraftRow & { company: CompanyRow; contact: ContactRow })[]> {
+  const rows = await sql`
+    SELECT
+      d.*,
+      c.id as "company.id", c.name as "company.name", c.domain as "company.domain",
+      c.location as "company.location", c.industry as "company.industry", c.headcount as "company.headcount",
+      c.source as "company.source", c."createdAt" as "company.createdAt",
+      k.id as "contact.id", k."companyId" as "contact.companyId", k.name as "contact.name",
+      k.title as "contact.title", k.email as "contact.email", k.confidence as "contact.confidence", k.source as "contact.source"
+    FROM "Draft" d
+    JOIN "Company" c ON c.id = d."companyId"
+    JOIN "Contact" k ON k.id = d."contactId"
+    ORDER BY d."createdAt" DESC
+  `;
+  return rows.map((r: Record<string, unknown>) => ({
+    id: r.id, companyId: r.companyId, contactId: r.contactId, signalId: r.signalId,
+    subject: r.subject, body: r.body, status: r.status, error: r.error,
+    createdAt: r.createdAt, sentAt: r.sentAt,
+    company: {
+      id: r["company.id"], name: r["company.name"], domain: r["company.domain"],
+      location: r["company.location"], industry: r["company.industry"], headcount: r["company.headcount"],
+      source: r["company.source"], createdAt: r["company.createdAt"],
+    },
+    contact: {
+      id: r["contact.id"], companyId: r["contact.companyId"], name: r["contact.name"],
+      title: r["contact.title"], email: r["contact.email"], confidence: r["contact.confidence"], source: r["contact.source"],
+    },
+  })) as (DraftRow & { company: CompanyRow; contact: ContactRow })[];
+}
+
+export async function getDraft(id: string): Promise<DraftRow | null> {
+  const rows = await sql`SELECT * FROM "Draft" WHERE id = ${id}`;
+  return (rows[0] as DraftRow) ?? null;
+}
+
+export async function markDraftSent(id: string): Promise<void> {
+  await sql`UPDATE "Draft" SET status = 'sent', "sentAt" = now(), error = NULL WHERE id = ${id}`;
+}
+
+export async function markDraftFailed(id: string, error: string): Promise<void> {
+  await sql`UPDATE "Draft" SET status = 'failed', error = ${error} WHERE id = ${id}`;
 }

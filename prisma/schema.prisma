@@ -24,6 +24,7 @@ model Company {
   createdAt DateTime  @default(now()) @db.Timestamptz
   contacts  Contact[]
   signals   Signal[]
+  drafts    Draft[]
 }
 
 // Single global ICP definition (id is always the literal "singleton") —
@@ -47,6 +48,9 @@ model Contact {
   confidence Int? // Hunter's confidence score, 0-100, when sourced from Hunter
   source     String   @default("hunter") // hunter | manual
   createdAt  DateTime @default(now()) @db.Timestamptz
+  drafts     Draft[]
+
+  @@unique([companyId, email])
 }
 
 enum SignalType {
@@ -79,4 +83,23 @@ model Signal {
 
   @@index([companyId])
   @@unique([companyId, sourceUrl])
+}
+
+// Outreach infrastructure (Phase 2i) — deliberately stops before send, see
+// src/lib/email.ts. status: draft | approved | sent | failed.
+model Draft {
+  id        String    @id @default(cuid())
+  companyId String
+  company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  contactId String
+  contact   Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  signalId  String?
+  subject   String
+  body      String
+  status    String    @default("draft")
+  error     String?
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  sentAt    DateTime? @db.Timestamptz
+
+  @@index([companyId])
 }
