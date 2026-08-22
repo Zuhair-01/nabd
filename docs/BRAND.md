@@ -68,6 +68,10 @@ Used at 24 / 40 / 64px ring; the 5-bar breakdown appears at 64px and in Prospect
   AR: أصول / تحكم بكل العملاء
 
 ## 9. Dashboard overview KPIs (canonical demo numbers)
+**Superseded 2026-08-22**: these were the original demo-data numbers; `/app` now shows real
+computed values (real signal count, real avg score, real contact count) and dropped Pipeline
+Impact entirely since NABD's real schema has no deal/revenue tracking — a fabricated dollar figure
+would be fiction, not a brand number. Kept here only as the historical demo reference.
 New Signals **127** (+10% vs yesterday) · Hot Prospects **32** (+18% this week) ·
 Avg NABD Score **87** (+4 pts) · Pipeline Impact **$2.45M** (+$310K last 7 days)
 
@@ -87,3 +91,18 @@ Headline pattern: bold claim in EN + Arabic subline. Formats: LinkedIn, X, Insta
 
 ## 13. Investor numbers (deck reference, not product data)
 TAM $28B+ sales intelligence · +34% qualified-pipeline growth · $2.4M revenue impact.
+
+## 14. Hero motion (real techniques, added 2026-08-22)
+Sourced via `open-pinterest` (refs in `design-refs/pinterest/`, gitignored — reference only, never
+shipped as assets) then rebuilt natively in CSS, zero new dependency:
+- **Floating 3D pulse orbs** (`components/marketing/HeroOrb.tsx`) — three layered-gradient spheres
+  (offset highlight + mid-tone body + dark rim + blurred glow halo), each floating on an
+  independent period. Matches the brand name itself (نبض = pulse).
+- **Breathing background wash** (`.marketing-surface` in `globals.css`) — `@property`-typed custom
+  properties drive the radial-gradient positions through `@keyframes` for real slow drift.
+- **Card float + tilt** (`components/marketing/FloatingTilt.tsx`) — continuous CSS float +
+  pointer-driven 3D tilt (max 6deg), split across two nested elements so the CSS `animation` and
+  the JS-driven inline `transform` don't fight over the same property.
+Full technique writeup (including the real bugs each one cost) is in the global
+`frontend_master_spec` memory's "Verified Techniques" section — check there before re-sourcing
+Pinterest refs for the same look on a future project.
