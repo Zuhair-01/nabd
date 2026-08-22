@@ -59,6 +59,19 @@ export type ContactRow = {
 
 const newId = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
+/**
+ * Real entity dedup, scoped honestly: the `domain` UNIQUE constraint is
+ * Postgres's case-sensitive TEXT comparison, so "Careem.com" and
+ * "careem.com" would otherwise create two Company rows for the same real
+ * company — normalizing here (not just at the CSV import boundary) makes
+ * every caller safe, not just the one that happened to strip a protocol.
+ * This is domain-exact dedup only; fuzzy name matching (e.g. "Careem" vs
+ * "Careem FZ") is a real, harder problem left undone, not silently ignored.
+ */
+function normalizeDomain(domain: string): string {
+  return domain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
+}
+
 /** Insert a company by domain; a re-import of the same domain updates name/industry/headcount, not a duplicate. */
 export async function upsertCompany(
   name: string,
@@ -69,7 +82,7 @@ export async function upsertCompany(
 ): Promise<CompanyRow> {
   const rows = await sql`
     INSERT INTO "Company" (id, name, domain, location, industry, headcount)
-    VALUES (${newId()}, ${name}, ${domain}, ${location ?? null}, ${industry ?? null}, ${headcount ?? null})
+    VALUES (${newId()}, ${name}, ${normalizeDomain(domain)}, ${location ?? null}, ${industry ?? null}, ${headcount ?? null})
     ON CONFLICT (domain) DO UPDATE SET
       name = EXCLUDED.name,
       industry = COALESCE(EXCLUDED.industry, "Company".industry),
@@ -142,6 +155,11 @@ export async function listSignalsWithCompany(): Promise<(SignalRow & { company: 
       source: r["company.source"], createdAt: r["company.createdAt"],
     },
   })) as (SignalRow & { company: CompanyRow })[];
+}
+
+/** Overwrites only the derived `score` column — the raw factor inputs (icpFit, signalStrength, etc.) that were true at detection time are never rewritten. */
+export async function updateSignalScore(id: string, score: number): Promise<void> {
+  await sql`UPDATE "Signal" SET score = ${score} WHERE id = ${id}`;
 }
 
 export async function insertContact(input: Omit<ContactRow, "id">): Promise<ContactRow> {

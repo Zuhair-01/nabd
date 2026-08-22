@@ -22,7 +22,7 @@
  * inferable from the headline's own type and specificity, so those vary
  * per signal.
  */
-import { listCompanies, insertSignal, getIcp, type SignalType } from "@/lib/db";
+import { listCompanies, insertSignal, getIcp, listSignalsWithCompany, updateSignalScore, type SignalType } from "@/lib/db";
 import { scoreOpportunity } from "@/lib/scoring";
 import { computeIcpFit } from "@/lib/icp";
 
@@ -137,4 +137,42 @@ export async function runSignalScan(): Promise<{ scannedCompanies: number; newSi
   }
 
   return { scannedCompanies: companies.length, newSignals: created, errors };
+}
+
+/**
+ * Signal decay recompute — the `score` column was computed once at
+ * detection time (ageDays=0) and never updated, so a 45-day-old funding
+ * signal kept showing its day-1 score forever even though scoring.ts's
+ * timeDecay()/HALF_LIFE_DAYS already model exactly this. This walks every
+ * real signal, recomputes score from its actual age using the same
+ * scoreOpportunity() the scan uses, and writes back only the `score`
+ * column — icpFit/signalStrength/readiness/relevance/dataConfidence stay
+ * exactly as they were when the signal was first detected, since those
+ * describe a fact at that moment, not something that should silently
+ * change. A signal whose recomputed score matches its stored one is
+ * skipped, not rewritten to the same value.
+ */
+export async function recomputeSignalScores(): Promise<{ checked: number; updated: number }> {
+  const signals = await listSignalsWithCompany();
+  let updated = 0;
+  const now = Date.now();
+
+  for (const s of signals) {
+    const ageDays = Math.max(0, (now - new Date(s.detectedAt).getTime()) / (24 * 60 * 60 * 1000));
+    const result = scoreOpportunity({
+      icpFit: s.icpFit,
+      relevance: s.relevance,
+      signalStrength: s.signalStrength,
+      dataConfidence: s.dataConfidence,
+      readiness: s.readiness,
+      ageDays,
+      type: s.type,
+    });
+    if (result.score !== s.score) {
+      await updateSignalScore(s.id, result.score);
+      updated++;
+    }
+  }
+
+  return { checked: signals.length, updated };
 }

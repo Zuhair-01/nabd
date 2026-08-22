@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { runSignalScan } from "@/lib/scan";
+import { runSignalScan, recomputeSignalScores } from "@/lib/scan";
 
 /**
  * Scheduled version of POST /api/signals/scan, triggered by Vercel Cron
@@ -18,5 +18,6 @@ export async function GET(req: Request) {
     }
   }
   const result = await runSignalScan();
-  return NextResponse.json(result);
+  const decay = await recomputeSignalScores();
+  return NextResponse.json({ ...result, decay });
 }
