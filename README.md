@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NABD | نبض — Free-First Sales Intelligence Engine
 
-## Getting Started
+A real B2B sales-intelligence tool: detects buying signals for target companies from free public
+data sources, scores them with a transparent formula, finds real contacts, and drafts outreach —
+without a single paid API. Built and shipped end-to-end as a working product, then deliberately
+decommissioned (live infra torn down) once it was validated as a technical/portfolio project
+rather than a business to keep running.
 
-First, run the development server:
+## What it actually does
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Signal detection** across three real, free, keyless sources: Google News RSS, Hacker News
+  (Algolia API), and every major ATS platform's own public job-board API (Greenhouse, Lever,
+  SmartRecruiters, Workable) — the last one is first-party hiring data, not a third-party guess.
+- **Company discovery** via Wikidata's public SPARQL endpoint — finds new companies matching a
+  saved ICP (region + industry), not just companies you already know to search for.
+- **Transparent scoring** — `FIT × SIGNAL × TIMING = OPPORTUNITY`, a geometric mean (not an
+  average) so a weak signal on any axis collapses the score, computed in ~80 lines of readable
+  TypeScript anyone can audit (`src/lib/scoring.ts`), not a black-box model.
+- **Real contact enrichment** via Hunter.io and **draft composition** from real facts only (the
+  actual signal that triggered it, the real contact's real title) — no fabricated AI copy.
+- **Outreach infrastructure built to the send boundary, deliberately**: drafts compose and queue
+  for real, but the actual send is gated behind a provider key that was never configured —
+  sending a message on someone's behalf needs an explicit human decision, not something a build
+  task pre-authorizes.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Real engineering, not a demo
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Every "real X" above earned that word by replacing a working fake with something that shipped,
+broke, got debugged, and got verified against live data — not shipped on faith. A sample of what
+that looked like:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- A relevance filter that let "Noon" (a real fintech) match inside the word "afternoon" — fixed
+  with word-boundary regex, verified with a direct before/after test.
+- A `TIMESTAMP` (not `TIMESTAMPTZ`) column that read the same database row 3 hours apart between
+  two different app connections — silently broke signal-decay scoring until caught by a score
+  that appeared to *increase* with age, which is mathematically impossible.
+- An enrichment endpoint with no dedup constraint that silently doubled every contact row on
+  re-click — caught live at 10 rows for 5 real people, fixed with a real `UNIQUE` constraint.
+- A 3D floating hero animation that was real code and completely invisible on screen — a classic
+  CSS stacking-context bug, caught by actually watching the page render instead of trusting that
+  a passing build meant a working feature.
 
-## Learn More
+Full build log — every real bug, every fix, every verification step — lives in this repo's commit
+history; each commit message documents what broke and how it was actually confirmed fixed.
 
-To learn more about Next.js, take a look at the following resources:
+## Stack
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Next.js 16 (App Router) · TypeScript · Postgres via Neon's serverless HTTP driver · Tailwind ·
+zero animation/3D dependencies (hand-rolled CSS) · zero paid APIs in the default configuration.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Status
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Live deployment intentionally torn down (Vercel project + database both removed) after validating
+the product end-to-end — this repo is the complete, working, redeployable source. `npm install`,
+provision a fresh Postgres URL, `node scripts/migrate.mjs`, `npm run dev` brings it back to exactly
+where it left off.
