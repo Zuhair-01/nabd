@@ -59,7 +59,7 @@ export default function IcpBuilderPage() {
       <header>
         <h1 className="text-h1">ICP Builder</h1>
         <p className="mt-1 text-small text-text-muted">
-          Define who is worth reaching once — every real signal from /app/live is scored against this.
+          Define who is worth reaching once — every real signal on the Pulse Feed is scored against this.
         </p>
       </header>
 

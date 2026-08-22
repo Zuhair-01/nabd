@@ -59,6 +59,24 @@ const BUSINESS_CONTEXT_TERMS = [
   "app", "launches", "acquisition", "partnership", "expands",
 ];
 
+// Real bug caught for real: RSS is XML, so Google escapes "&" as "&amp;" in
+// both <title> and <link> — parsing those with regex (not a real XML
+// parser, see the ponytail note below) means that escaping was never
+// undone, so headlines displayed the literal text "&amp;" instead of "&"
+// everywhere in the product. Decoding the 5 standard XML entities plus
+// numeric character references at ingestion fixes it at the source, once,
+// rather than patching every render site that shows a headline.
+function decodeXmlEntities(s: string): string {
+  return s
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
+    .replace(/&amp;/g, "&");
+}
+
 async function fetchNewsFor(companyName: string): Promise<{ title: string; link: string }[]> {
   const q = `"${companyName}" (${BUSINESS_CONTEXT_TERMS.join(" OR ")})`;
   const url = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-US&gl=US&ceid=US:en`;
@@ -72,7 +90,7 @@ async function fetchNewsFor(companyName: string): Promise<{ title: string; link:
     const block = m[1];
     const title = block.match(/<title>([\s\S]*?)<\/title>/)?.[1]?.trim();
     const link = block.match(/<link>([\s\S]*?)<\/link>/)?.[1]?.trim();
-    if (title && link) items.push({ title, link });
+    if (title && link) items.push({ title: decodeXmlEntities(title), link: decodeXmlEntities(link) });
   }
   return items;
 }
