@@ -20,7 +20,7 @@ await sql`
     industry TEXT,
     headcount INTEGER,
     source TEXT NOT NULL DEFAULT 'csv_import',
-    "createdAt" TIMESTAMP NOT NULL DEFAULT now()
+    "createdAt" TIMESTAMPTZ NOT NULL DEFAULT now()
   )
 `;
 await sql`ALTER TABLE "Company" ADD COLUMN IF NOT EXISTS industry TEXT`;
@@ -33,7 +33,7 @@ await sql`
     region TEXT NOT NULL DEFAULT 'Global',
     "minHeadcount" INTEGER NOT NULL DEFAULT 0,
     "maxHeadcount" INTEGER NOT NULL DEFAULT 1000000,
-    "updatedAt" TIMESTAMP NOT NULL DEFAULT now()
+    "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT now()
   )
 `;
 
@@ -46,7 +46,7 @@ await sql`
     email TEXT,
     confidence INTEGER,
     source TEXT NOT NULL DEFAULT 'hunter',
-    "createdAt" TIMESTAMP NOT NULL DEFAULT now()
+    "createdAt" TIMESTAMPTZ NOT NULL DEFAULT now()
   )
 `;
 
@@ -61,18 +61,41 @@ await sql`
     type "SignalType" NOT NULL,
     headline TEXT NOT NULL,
     "sourceUrl" TEXT NOT NULL,
-    "detectedAt" TIMESTAMP NOT NULL DEFAULT now(),
+    "detectedAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
     "icpFit" INTEGER NOT NULL,
     "signalStrength" INTEGER NOT NULL,
     readiness INTEGER NOT NULL,
     relevance INTEGER NOT NULL,
     "dataConfidence" INTEGER NOT NULL,
     score INTEGER NOT NULL,
-    "createdAt" TIMESTAMP NOT NULL DEFAULT now(),
+    "createdAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE ("companyId", "sourceUrl")
   )
 `;
 
 await sql`CREATE INDEX IF NOT EXISTS "Signal_companyId_idx" ON "Signal"("companyId")`;
+
+// Real bug caught for real: a "timestamp without time zone" column is
+// ambiguous — the exact same stored row read back 3 hours apart between
+// this local script's connection and the Vercel-deployed app's connection
+// to the identical database, which silently corrupted the signal-decay
+// recompute this session (score briefly appeared to increase with age,
+// which is mathematically impossible under the decay formula). TIMESTAMPTZ
+// always carries an explicit UTC offset on the wire, closing the ambiguity
+// regardless of which client/session interprets it. Existing rows are
+// converted assuming their naive value was already correct UTC clock time
+// (Neon's own default session timezone is UTC, matching what this script's
+// connection showed) — a one-time, idempotent conversion, safe to re-run.
+for (const [table, column] of [
+  ["Company", "createdAt"],
+  ["Contact", "createdAt"],
+  ["Signal", "detectedAt"],
+  ["Signal", "createdAt"],
+  ["Icp", "updatedAt"],
+]) {
+  await sql.query(
+    `ALTER TABLE "${table}" ALTER COLUMN "${column}" TYPE TIMESTAMPTZ USING "${column}" AT TIME ZONE 'UTC'`
+  );
+}
 
 console.log("OK — schema created");

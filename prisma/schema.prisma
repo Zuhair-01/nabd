@@ -21,7 +21,7 @@ model Company {
   industry  String?
   headcount Int?
   source    String    @default("csv_import") // csv_import | manual
-  createdAt DateTime  @default(now())
+  createdAt DateTime  @default(now()) @db.Timestamptz
   contacts  Contact[]
   signals   Signal[]
 }
@@ -34,7 +34,7 @@ model Icp {
   region       String   @default("Global")
   minHeadcount Int      @default(0)
   maxHeadcount Int      @default(1000000)
-  updatedAt    DateTime @updatedAt
+  updatedAt    DateTime @updatedAt @db.Timestamptz
 }
 
 model Contact {
@@ -46,7 +46,7 @@ model Contact {
   email      String?
   confidence Int? // Hunter's confidence score, 0-100, when sourced from Hunter
   source     String   @default("hunter") // hunter | manual
-  createdAt  DateTime @default(now())
+  createdAt  DateTime @default(now()) @db.Timestamptz
 }
 
 enum SignalType {
@@ -66,7 +66,7 @@ model Signal {
   type          SignalType
   headline      String
   sourceUrl     String
-  detectedAt    DateTime   @default(now())
+  detectedAt    DateTime   @default(now()) @db.Timestamptz
   // Factor inputs to lib/scoring.ts — stored so the score is reproducible
   // and re-computable as decay progresses, never hand-edited after the fact.
   icpFit        Int
@@ -75,7 +75,7 @@ model Signal {
   relevance     Int
   dataConfidence Int
   score         Int // last computed score; recompute via lib/scoring.ts as it ages
-  createdAt     DateTime   @default(now())
+  createdAt     DateTime   @default(now()) @db.Timestamptz
 
   @@index([companyId])
   @@unique([companyId, sourceUrl])
