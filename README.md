@@ -1,3 +1,15 @@
+<p align="center">
+  <img src=".github/banner.svg" alt="NABD — Know who to reach. Know why now." width="100%" />
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-16-black?logo=next.js" alt="Next.js 16" />
+  <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Postgres-Neon-4169E1?logo=postgresql&logoColor=white" alt="Postgres" />
+  <img src="https://img.shields.io/badge/APIs-100%25%20free%20tier-14B8A6" alt="Free-tier APIs only" />
+  <img src="https://img.shields.io/badge/status-archived%20%2F%20local--only-64748B" alt="Status: archived" />
+</p>
+
 # NABD | نبض — Free-First Sales Intelligence Engine
 
 A real B2B sales-intelligence tool: detects buying signals for target companies from free public
@@ -53,4 +65,9 @@ zero animation/3D dependencies (hand-rolled CSS) · zero paid APIs in the defaul
 Live deployment intentionally torn down (Vercel project + database both removed) after validating
 the product end-to-end — this repo is the complete, working, redeployable source. `npm install`,
 provision a fresh Postgres URL, `node scripts/migrate.mjs`, `npm run dev` brings it back to exactly
-where it left off.
+where it left off. No secrets or credentials of any kind are committed anywhere in this repo or
+its history — verified before making it public.
+
+**Known limitation if you redeploy this**: API routes have no authentication layer — anyone with
+the URL could trigger a scan/import/enrich. Fine for a personal single-tenant instance; add auth
+before exposing this to more than one trusted user.
