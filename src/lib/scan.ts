@@ -70,6 +70,24 @@ async function fetchNewsFor(companyName: string): Promise<{ title: string; link:
   return items;
 }
 
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Real bug caught for real: plain substring matching let "Noon" (a real
+ * e-commerce company, but also an ordinary word) pass for headlines about
+ * "aftern-OON" — `.includes()` has no concept of word boundaries. A regex
+ * `\b` word-boundary match closes this specific class of false positive
+ * without touching the separate, harder problem of a short company name
+ * that IS a real standalone word in an unrelated context (that's what the
+ * business-context query terms above narrow down instead).
+ */
+function isRelevant(item: { title: string }, companyName: string): boolean {
+  const pattern = new RegExp(`\\b${escapeRegex(companyName)}\\b`, "i");
+  return pattern.test(item.title);
+}
+
 /** Second independent source: HN Algolia search, keyless, built for third-party use. */
 async function fetchHackerNewsFor(companyName: string): Promise<{ title: string; link: string }[]> {
   const url = `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(companyName)}&tags=story&hitsPerPage=5`;
@@ -98,13 +116,14 @@ export async function runSignalScan(): Promise<{ scannedCompanies: number; newSi
         fetchNewsFor(company.name),
         fetchHackerNewsFor(company.name).catch(() => []), // HN outage must not break the primary Google News source
       ]);
-      const nameLower = company.name.toLowerCase();
       // A real relevance floor for both sources is requiring the company name
-      // actually appear in the headline text (caught for real: a Careem
-      // search once returned an unrelated crime story before this existed).
-      const isRelevant = (item: { title: string }) => item.title.toLowerCase().includes(nameLower);
-      const relevantNews = newsItems.filter(isRelevant);
-      const relevantHn = hnItems.filter(isRelevant);
+      // actually appear in the headline text as a whole word (caught for
+      // real: a Careem search once returned an unrelated crime story before
+      // this existed at all; a plain substring version of this same check
+      // would also let "Noon" match inside an unrelated word like
+      // "afternoon" — isRelevant() uses a \b word-boundary regex instead).
+      const relevantNews = newsItems.filter((item) => isRelevant(item, company.name));
+      const relevantHn = hnItems.filter((item) => isRelevant(item, company.name));
       // Real corroboration: a company backed by both independent sources this
       // cycle earns a real dataConfidence bump, not a one-source guess.
       const corroborated = relevantNews.length > 0 && relevantHn.length > 0;
