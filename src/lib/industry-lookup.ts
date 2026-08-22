@@ -18,11 +18,34 @@
  * timeout.
  */
 const INDUSTRY_RULES: { industry: string; pattern: RegExp }[] = [
-  { industry: "Fintech", pattern: /fintech|financial service|payment|bank|insurance|neobank/i },
+  { industry: "Fintech", pattern: /fintech|financial service|payment|\bbank\b|insurance|neobank/i },
   { industry: "Healthtech", pattern: /health ?tech|medical|pharmaceutical|biotech|hospital/i },
   { industry: "E-commerce", pattern: /e-commerce|online retail|marketplace|online shopping/i },
   { industry: "B2B SaaS", pattern: /software company|saas|cloud (computing|software)|technology company|tech company/i },
 ];
+
+// Real precision bug caught live: government regulators (central banks,
+// monetary authorities) matched the Fintech "bank" pattern, surfacing them
+// as discovered leads even though nobody sells B2B SaaS to a central bank
+// — it's a regulator, not an addressable commercial account. Checked
+// before industry classification, not folded into the Fintech regex as a
+// negative lookahead, so it's a real exclusion any future rule benefits
+// from too, not a one-off patch.
+const NON_COMMERCIAL_PATTERN = /central bank|monetary authority|financial regulator|reserve bank|government agency|state-owned/i;
+
+/** Exported so lib/discovery.ts can exclude non-commercial entities up front, unconditionally — not only when an industry filter happens to catch them. */
+export function isNonCommercialEntity(description: string): boolean {
+  return NON_COMMERCIAL_PATTERN.test(description);
+}
+
+/** Exported so lib/discovery.ts can classify a Wikidata description it already fetched, without a second network round-trip per company. */
+export function classifyIndustryFromDescription(description: string): string | null {
+  if (isNonCommercialEntity(description)) return null;
+  for (const rule of INDUSTRY_RULES) {
+    if (rule.pattern.test(description)) return rule.industry;
+  }
+  return null;
+}
 
 export async function lookupIndustry(companyName: string): Promise<string | null> {
   try {
@@ -35,10 +58,7 @@ export async function lookupIndustry(companyName: string): Promise<string | null
     const data = await res.json();
     const description: string | undefined = data?.search?.[0]?.description;
     if (!description) return null;
-    for (const rule of INDUSTRY_RULES) {
-      if (rule.pattern.test(description)) return rule.industry;
-    }
-    return null;
+    return classifyIndustryFromDescription(description);
   } catch {
     return null;
   }
