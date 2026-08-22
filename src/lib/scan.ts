@@ -21,10 +21,17 @@
  * only when no ICP has been saved at all. Readiness and signal strength ARE
  * inferable from the headline's own type and specificity, so those vary
  * per signal.
+ *
+ * Third source: lib/hiring.ts checks the company's own real job board
+ * (Greenhouse/Lever/SmartRecruiters/Workable — free, keyless, first-party,
+ * no ToS risk unlike LinkedIn/scraper-based job aggregators, which were
+ * investigated and rejected for exactly this reason). A real open posting
+ * is the highest-confidence signal in this whole pipeline.
  */
 import { listCompanies, insertSignal, getIcp, listSignalsWithCompany, updateSignalScore, type SignalType } from "@/lib/db";
 import { scoreOpportunity } from "@/lib/scoring";
 import { computeIcpFit } from "@/lib/icp";
+import { fetchHiringSignalsFor } from "@/lib/hiring";
 
 const KEYWORD_RULES: { type: SignalType; pattern: RegExp; readiness: number; strength: number }[] = [
   { type: "funding", pattern: /raise[sd]?|funding|series [a-e]|investment/i, readiness: 85, strength: 80 },
@@ -112,9 +119,10 @@ export async function runSignalScan(): Promise<{ scannedCompanies: number; newSi
 
   for (const company of companies) {
     try {
-      const [newsItems, hnItems] = await Promise.all([
+      const [newsItems, hnItems, hiringPostings] = await Promise.all([
         fetchNewsFor(company.name),
         fetchHackerNewsFor(company.name).catch(() => []), // HN outage must not break the primary Google News source
+        fetchHiringSignalsFor(company.name).catch(() => []), // ATS lookup failure must not break the scan either
       ]);
       // A real relevance floor for both sources is requiring the company name
       // actually appear in the headline text as a whole word (caught for
@@ -146,6 +154,33 @@ export async function runSignalScan(): Promise<{ scannedCompanies: number; newSi
           readiness,
           relevance,
           dataConfidence,
+          score: result.score,
+        });
+        if (inserted) created++;
+      }
+
+      // Third source: the company's own real, first-party job postings
+      // (see lib/hiring.ts). Highest-confidence signal in the pipeline —
+      // not inferred from a headline, it's the company's own stated fact —
+      // so it earns a real dataConfidence of 90, not the news-derived 55/75.
+      for (const posting of hiringPostings) {
+        const icpFit = computeIcpFit(company, icp);
+        const headline = posting.location
+          ? `${company.name} is hiring: ${posting.title} (${posting.location})`
+          : `${company.name} is hiring: ${posting.title}`;
+        const result = scoreOpportunity({
+          icpFit, relevance: 60, signalStrength: 65, dataConfidence: 90, readiness: 70, ageDays: 0, type: "hiring",
+        });
+        const inserted = await insertSignal({
+          companyId: company.id,
+          type: "hiring",
+          headline,
+          sourceUrl: posting.link,
+          icpFit,
+          signalStrength: 65,
+          readiness: 70,
+          relevance: 60,
+          dataConfidence: 90,
           score: result.score,
         });
         if (inserted) created++;
