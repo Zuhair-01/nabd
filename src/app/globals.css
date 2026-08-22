@@ -165,7 +165,65 @@
   }
   @keyframes hero-float-bob {
     0%, 100% { transform: translateY(0px); }
-    50%      { transform: translateY(-14px); }
+    50%      { transform: translateY(-18px); }
+  }
+
+  /* Real floating 3D pulse orbs (components/marketing/HeroOrb.tsx). Each
+     `.hero-orb` gets its sphere shading (highlight + body + rim + glow
+     halo) from this shared base; the three size/position variants below
+     only set color and float timing, so the sphere-look logic lives in
+     one place. The highlight is offset up-left on purpose — a centered
+     highlight reads as a flat glowing disc, not a lit sphere. */
+  .hero-orb {
+    border-radius: 50%;
+    position: relative;
+  }
+  .hero-orb::before {
+    content: "";
+    position: absolute;
+    inset: -40%;
+    border-radius: 50%;
+    filter: blur(40px);
+    z-index: -1;
+  }
+  .hero-orb-main {
+    background:
+      radial-gradient(circle at 32% 28%, color-mix(in srgb, white 55%, var(--color-secondary)) 0%, var(--color-secondary) 42%, color-mix(in srgb, var(--color-secondary) 70%, black) 100%);
+    box-shadow: inset -18px -18px 40px color-mix(in srgb, var(--color-secondary) 60%, black), inset 10px 10px 24px color-mix(in srgb, white 40%, var(--color-secondary));
+    animation: hero-orb-float-a 9s ease-in-out infinite;
+  }
+  .hero-orb-main::before {
+    background: radial-gradient(circle, color-mix(in srgb, var(--color-secondary) 45%, transparent), transparent 70%);
+  }
+  .hero-orb-small-a {
+    background:
+      radial-gradient(circle at 32% 28%, color-mix(in srgb, white 55%, var(--color-accent)) 0%, var(--color-accent) 45%, color-mix(in srgb, var(--color-accent) 70%, black) 100%);
+    box-shadow: inset -10px -10px 22px color-mix(in srgb, var(--color-accent) 60%, black);
+    animation: hero-orb-float-b 6.5s ease-in-out infinite;
+  }
+  .hero-orb-small-a::before {
+    background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 45%, transparent), transparent 70%);
+  }
+  .hero-orb-small-b {
+    background:
+      radial-gradient(circle at 32% 28%, color-mix(in srgb, white 55%, var(--color-primary)) 0%, var(--color-primary) 45%, color-mix(in srgb, var(--color-primary) 70%, black) 100%);
+    box-shadow: inset -8px -8px 18px color-mix(in srgb, var(--color-primary) 60%, black);
+    animation: hero-orb-float-c 7.8s ease-in-out infinite;
+  }
+  .hero-orb-small-b::before {
+    background: radial-gradient(circle, color-mix(in srgb, var(--color-primary) 45%, transparent), transparent 70%);
+  }
+  @keyframes hero-orb-float-a {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50%      { transform: translate(-16px, -28px) scale(1.04); }
+  }
+  @keyframes hero-orb-float-b {
+    0%, 100% { transform: translate(0, 0); }
+    50%      { transform: translate(14px, -20px); }
+  }
+  @keyframes hero-orb-float-c {
+    0%, 100% { transform: translate(0, 0); }
+    50%      { transform: translate(-10px, 16px); }
   }
   /* Arabic runs a touch looser — brand rule, not a hack. */
   [lang="ar"], [dir="rtl"] {

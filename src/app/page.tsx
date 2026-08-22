@@ -7,6 +7,7 @@ import { SignalPill } from "@/components/ui/SignalPill";
 import { Reveal } from "@/components/ui/Reveal";
 import { FlowDiagram } from "@/components/marketing/FlowDiagram";
 import { FloatingTilt } from "@/components/marketing/FloatingTilt";
+import { HeroOrb } from "@/components/marketing/HeroOrb";
 import { MarketingNav, MarketingFooter } from "@/components/marketing/Chrome";
 import { CAPABILITIES, PLANS, FAQ } from "@/lib/marketing-data";
 
@@ -24,8 +25,16 @@ export default function MarketingHome() {
             never cross the headline or CTA row above (extra pb- on the section
             reserves that space instead of letting content and art overlap). */}
         <SignalField className="pointer-events-none absolute inset-x-0 bottom-0 h-[140px] w-full sm:h-[180px]" />
+        <HeroOrb />
 
-        <div className="relative mx-auto grid max-w-[1200px] items-center gap-16 px-6 pt-16 sm:pt-24 lg:grid-cols-2">
+        {/* z-10 here is load-bearing, not decorative: HeroOrb is absolutely
+            positioned in DOM order right before this div with no z-index of
+            its own, so without an explicit stacking order the orb's
+            negative-z-index glow layer (::before) could paint either above
+            or below this content depending on browser stacking-context
+            quirks — real bug caught by actually watching the page render,
+            not assuming a screenshot proved it worked. */}
+        <div className="relative z-10 mx-auto grid max-w-[1200px] items-center gap-16 px-6 pt-16 sm:pt-24 lg:grid-cols-2">
           <div>
             <p className="mb-5 inline-flex items-center gap-2 rounded-badge border border-border bg-bg-subtle px-3 py-1 text-label font-semibold uppercase text-text-muted">
               <span className="h-1.5 w-1.5 rounded-badge bg-accent nabd-pulse" aria-hidden="true" />
