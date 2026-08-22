@@ -204,6 +204,29 @@ export async function listContacts(companyId: string): Promise<ContactRow[]> {
   return rows as ContactRow[];
 }
 
+/** Every real Hunter-enriched contact across every company, for the real Prospects page — no per-contact score exists in the real schema, only company-level signal scores. */
+export async function listAllContactsWithCompany(): Promise<(ContactRow & { company: CompanyRow })[]> {
+  const rows = await sql`
+    SELECT
+      k.*,
+      c.id as "company.id", c.name as "company.name", c.domain as "company.domain",
+      c.location as "company.location", c.industry as "company.industry", c.headcount as "company.headcount",
+      c.source as "company.source", c."createdAt" as "company.createdAt"
+    FROM "Contact" k
+    JOIN "Company" c ON c.id = k."companyId"
+    ORDER BY k.confidence DESC NULLS LAST
+  `;
+  return rows.map((r: Record<string, unknown>) => ({
+    id: r.id, companyId: r.companyId, name: r.name, title: r.title, email: r.email,
+    confidence: r.confidence, source: r.source,
+    company: {
+      id: r["company.id"], name: r["company.name"], domain: r["company.domain"],
+      location: r["company.location"], industry: r["company.industry"], headcount: r["company.headcount"],
+      source: r["company.source"], createdAt: r["company.createdAt"],
+    },
+  })) as (ContactRow & { company: CompanyRow })[];
+}
+
 /** Outreach infrastructure, stopping deliberately before send — see lib/email.ts. */
 export async function insertDraft(input: {
   companyId: string;

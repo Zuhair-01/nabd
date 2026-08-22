@@ -125,17 +125,47 @@
      devices where `fixed` is unreliable/janky. */
   .marketing-surface {
     background:
-      radial-gradient(900px 460px at 14% 8%, color-mix(in srgb, var(--color-secondary) 9%, transparent), transparent 62%),
-      radial-gradient(760px 420px at 88% 22%, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 58%),
-      radial-gradient(820px 460px at 20% 82%, color-mix(in srgb, var(--color-secondary) 6%, transparent), transparent 60%),
+      radial-gradient(900px 460px at var(--ax1) var(--ay1), color-mix(in srgb, var(--color-secondary) 9%, transparent), transparent 62%),
+      radial-gradient(760px 420px at var(--ax2) var(--ay2), color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 58%),
+      radial-gradient(820px 460px at var(--ax3) var(--ay3), color-mix(in srgb, var(--color-secondary) 6%, transparent), transparent 60%),
       var(--color-bg);
     background-attachment: fixed;
+    animation: marketing-aurora-drift 26s ease-in-out infinite alternate;
+  }
+  /* Real, slow "breathing" motion on the three glow positions — was a static
+     wash before (real user feedback: still read as dull despite the color),
+     so the wash itself now drifts. @property registers each position as an
+     interpolatable <percentage> — plain custom properties don't animate
+     smoothly through keyframes without this. The global prefers-reduced-
+     motion rule above already neutralizes this animation-duration project-
+     wide, so no separate override is needed here. */
+  @property --ax1 { syntax: "<percentage>"; inherits: false; initial-value: 14%; }
+  @property --ay1 { syntax: "<percentage>"; inherits: false; initial-value: 8%; }
+  @property --ax2 { syntax: "<percentage>"; inherits: false; initial-value: 88%; }
+  @property --ay2 { syntax: "<percentage>"; inherits: false; initial-value: 22%; }
+  @property --ax3 { syntax: "<percentage>"; inherits: false; initial-value: 20%; }
+  @property --ay3 { syntax: "<percentage>"; inherits: false; initial-value: 82%; }
+  @keyframes marketing-aurora-drift {
+    0%   { --ax1: 14%; --ay1: 8%;  --ax2: 88%; --ay2: 22%; --ax3: 20%; --ay3: 82%; }
+    50%  { --ax1: 22%; --ay1: 16%; --ax2: 78%; --ay2: 32%; --ax3: 30%; --ay3: 72%; }
+    100% { --ax1: 10%; --ay1: 4%;  --ax2: 92%; --ay2: 14%; --ax3: 14%; --ay3: 88%; }
   }
   @media (hover: none) {
     /* touch devices: fixed backgrounds can repaint per-frame during scroll */
     .marketing-surface {
       background-attachment: scroll;
     }
+  }
+  /* Slow continuous float for the hero product-mockup card (see
+     components/marketing/FloatingTilt.tsx) — transform-only (translateY),
+     so it's safe to run continuously and is already neutralized for
+     prefers-reduced-motion by the global rule above. */
+  .hero-float {
+    animation: hero-float-bob 7s ease-in-out infinite;
+  }
+  @keyframes hero-float-bob {
+    0%, 100% { transform: translateY(0px); }
+    50%      { transform: translateY(-14px); }
   }
   /* Arabic runs a touch looser — brand rule, not a hack. */
   [lang="ar"], [dir="rtl"] {

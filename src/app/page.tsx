@@ -6,6 +6,7 @@ import { ScoreRing } from "@/components/ui/ScoreRing";
 import { SignalPill } from "@/components/ui/SignalPill";
 import { Reveal } from "@/components/ui/Reveal";
 import { FlowDiagram } from "@/components/marketing/FlowDiagram";
+import { FloatingTilt } from "@/components/marketing/FloatingTilt";
 import { MarketingNav, MarketingFooter } from "@/components/marketing/Chrome";
 import { CAPABILITIES, PLANS, FAQ } from "@/lib/marketing-data";
 
@@ -15,7 +16,10 @@ export default function MarketingHome() {
       <MarketingNav />
 
       {/* Hero */}
-      <section className="relative overflow-hidden border-b border-border pb-32 sm:pb-40">
+      {/* No border-b here on purpose: a hard straight line drawn across the
+          wavy SignalField graphic below read as a visible "cut" seam between
+          this section and the next — the waves themselves are the boundary. */}
+      <section className="relative overflow-hidden pb-32 sm:pb-40">
         {/* Layered, glowing signal waves, pinned to the very bottom strip so they
             never cross the headline or CTA row above (extra pb- on the section
             reserves that space instead of letting content and art overlap). */}
@@ -60,38 +64,40 @@ export default function MarketingHome() {
           </div>
 
           {/* Product proof, not a stock illustration */}
-          <Card className="p-5 shadow-lg">
-            <div className="mb-4 flex items-center gap-3">
-              <ScoreRing score={94} size={48} />
-              <SignalPill type="funding" />
-              <span className="ms-auto text-label text-text-muted">2h ago</span>
-            </div>
-            <p className="text-label font-bold uppercase text-text-muted">Prospect</p>
-            <p className="mt-1 text-small font-bold">
-              Ahmad Khalil <span className="font-normal text-text-muted">· Acme Corp</span>
-            </p>
-            <ul className="mt-4 space-y-1.5">
-              {[
-                "Acme Corp recently raised $20M in Series B funding.",
-                "Fresh capital indicates aggressive growth and active sales hiring.",
-                "Strong ICP match in the regional B2B SaaS sector.",
-              ].map((r) => (
-                <li key={r} className="flex gap-2 text-small text-text-muted">
-                  <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-badge bg-primary" aria-hidden="true" />
-                  {r}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-4 rounded-card border border-secondary/25 bg-secondary/[0.06] p-4">
-              <p className="mb-1.5 flex items-center gap-1.5 text-small font-semibold text-secondary-hover">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                NABD AI Recommendation
+          <FloatingTilt>
+            <Card className="p-5 shadow-lg">
+              <div className="mb-4 flex items-center gap-3">
+                <ScoreRing score={94} size={48} />
+                <SignalPill type="funding" />
+                <span className="ms-auto text-label text-text-muted">2h ago</span>
+              </div>
+              <p className="text-label font-bold uppercase text-text-muted">Prospect</p>
+              <p className="mt-1 text-small font-bold">
+                Ahmad Khalil <span className="font-normal text-text-muted">· Acme Corp</span>
               </p>
-              <p className="text-small text-text">
-                Time-sensitive. Reach out today, before the budget is committed.
-              </p>
-            </div>
-          </Card>
+              <ul className="mt-4 space-y-1.5">
+                {[
+                  "Acme Corp recently raised $20M in Series B funding.",
+                  "Fresh capital indicates aggressive growth and active sales hiring.",
+                  "Strong ICP match in the regional B2B SaaS sector.",
+                ].map((r) => (
+                  <li key={r} className="flex gap-2 text-small text-text-muted">
+                    <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-badge bg-primary" aria-hidden="true" />
+                    {r}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 rounded-card border border-secondary/25 bg-secondary/[0.06] p-4">
+                <p className="mb-1.5 flex items-center gap-1.5 text-small font-semibold text-secondary-hover">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  NABD AI Recommendation
+                </p>
+                <p className="text-small text-text">
+                  Time-sensitive. Reach out today, before the budget is committed.
+                </p>
+              </div>
+            </Card>
+          </FloatingTilt>
         </div>
       </section>
 
